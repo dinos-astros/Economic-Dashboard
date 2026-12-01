@@ -1,9 +1,9 @@
 ﻿UPDATE-ECON-DASHBOARD.ps1: CHECK
-    FAILED: Shiller PE :: kept the reading from 2026-11-30: multpl.com: Unable to connect to the remote server ; second source: Retrieving the COM class factory for component with CLSID {00000000-0000-000
+    FAILED: Shiller PE :: kept the reading from 2026-12-01: multpl.com: Unable to connect to the remote server ; second source: Retrieving the COM class factory for component with CLSID {00000000-0000-000
 UPDATE-ECON-VIX.ps1: ok
 UPDATE-ECON-MARKET.ps1: ok
-UPDATE-ECON-SENTIMENT.ps1: CHECK
-    SENTIMENT: FAILED AAII latest week 2026-11-18 is more than 11 days old
+UPDATE-ECON-SENTIMENT.ps1: ok
 UPDATE-ECON-CRUDE.ps1: ok
 UPDATE-ECON-LISTENING.ps1: ok
-UPDATE-ECON-GOLD.ps1: ok
+UPDATE-ECON-GOLD.ps1: CHECK
+    gold spot FAILED, the old file stays: gap in the monthly series between 2026-10 and 2026-12
