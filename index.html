@@ -54,6 +54,11 @@
   .watch3 > .card { padding: 12px 12px; }
   .watch3 > .card .note { font-size: 11px; line-height: 1.25; margin: 2px 0 4px; }
   .watch3 > .card h3 { font-size: 14px; line-height: 1.2; }   /* all six Bubble Watch tiles in one row: the simple tiles are narrower, the two gauge tiles keep their width (24 Nov 2026) */
+  .watch3 > .card h3 { line-height: 1.1; }
+  .watch3 .gauge-num { line-height: 1.05; }
+  .watch3 > .card > h3 { min-height: 2.2em; }   /* 30 Nov 2026: all bars on one row */
+  .watch3 > .card > b { white-space: nowrap; letter-spacing: -0.3px; }
+  .watch3 > .card .note { line-height: 1.15; margin: 0; }   /* 30 Nov 2026: bigger bar numbers without taller tiles */
   .tile.wide { grid-column: span 2; grid-row: span 2; }
   .card h3 { margin: 0 0 2px; font-size: 15px; font-weight: 650; }
   .card .note { font-size: 12.5px; color: #000; margin: 2px 0 8px; }
@@ -321,8 +326,8 @@
     if (t.id === 'vix') {
       var vw = 190, vg = function (x) { return Math.max(0, Math.min(vw, x / 50 * vw)); }, vv = t.value, vlvl = vv >= 35 ? 2 : (vv >= 20 ? 1 : 0), vcol = ['#1a7f4b', '#c26a0a', '#c0392b'][vlvl], vname = ['Under 20: typical', 'Over 20: elevated volatility', 'Sell off'][vlvl];
       return '<div class="card tile" title="' + esc(t.source) + '"><div class="label" style="display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline"><a href="https://fred.stlouisfed.org/series/VIXCLS" target="_blank" rel="noopener" style="color:#1a3a7a;text-decoration:underline">VIX</a><span style="font-size:14px;font-weight:700;color:' + vcol + '">' + vname + '</span></div><div class="value" style="color:' + vcol + '">' + fmt(vv, 2) + '</div><div class="chg ' + cls + '">' + chg + '</div>' +
-        '<svg width="' + (vw + 20) + '" height="44" viewBox="-10 6 ' + (vw + 20) + ' 44"><rect x="0" y="16" width="' + vg(20) + '" height="10" fill="#d4ebdc"/><rect x="' + vg(20) + '" y="16" width="' + (vg(35) - vg(20)) + '" height="10" fill="#f6e3c4"/><rect x="' + vg(35) + '" y="16" width="' + (vw - vg(35)) + '" height="10" fill="#f3d3cf"/>' +
-        '<line x1="' + vg(20) + '" y1="10" x2="' + vg(20) + '" y2="32" stroke="#1c2430" stroke-width="2"/><line x1="' + vg(35) + '" y1="10" x2="' + vg(35) + '" y2="32" stroke="#1c2430" stroke-width="2"/><circle cx="' + vg(vv) + '" cy="21" r="7" fill="' + vcol + '" stroke="#fff" stroke-width="2"/>' +
+        '<svg width="' + (vw + 20) + '" height="44" viewBox="-10 6 ' + (vw + 20) + ' 44"><rect x="0" y="18.3" width="' + vg(20) + '" height="5.4" fill="#d4ebdc"/><rect x="' + vg(20) + '" y="18.3" width="' + (vg(35) - vg(20)) + '" height="5.4" fill="#f6e3c4"/><rect x="' + vg(35) + '" y="18.3" width="' + (vw - vg(35)) + '" height="5.4" fill="#f3d3cf"/>' +
+        '<line x1="' + vg(20) + '" y1="15" x2="' + vg(20) + '" y2="27" stroke="#1c2430" stroke-width="1.1"/><line x1="' + vg(35) + '" y1="15" x2="' + vg(35) + '" y2="27" stroke="#1c2430" stroke-width="1.1"/><circle cx="' + vg(vv) + '" cy="21" r="3.8" fill="' + vcol + '" stroke="#fff" stroke-width="1.1"/>' +
         '<text x="0" y="46" font-size="11" fill="#6b7686">0</text><text x="' + vg(20) + '" y="46" font-size="11" fill="#6b7686" text-anchor="middle">20</text><text x="' + vg(35) + '" y="46" font-size="11" fill="#6b7686" text-anchor="middle">35</text><text x="' + vw + '" y="46" font-size="11" fill="#6b7686" text-anchor="end">50</text></svg>' +
         spark(t.spark, 0, 0, { d: t.sd, dec: t.decimals, u: t.unit === '%' ? '%' : '' }) + '<div class="tdef">Options pricing elevated at &gt;=20</div><div class="asof">' + 'Updated ' + (t.id === 'real10' ? new Date(t.asOf + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : dateLabel(t.asOf)).replace(/,/g, '') + (t.window ? ' &middot; ' + esc(t.window).replace(/,/g, '') : '') + '</div></div>';
     }
@@ -726,45 +731,42 @@
 
   }
 
+  /* 30 Nov 2026: every Bubble Watch bar looks like the Leading Economic Index bars */
+  function lineBar(at, vx, c1, c2, dot, label) { return '<svg width="170" height="38" viewBox="-10 0 170 38"><rect x="0" y="8" width="' + at + '" height="8" fill="' + c1 + '"/><rect x="' + at + '" y="8" width="' + (150 - at) + '" height="8" fill="' + c2 + '"/><line x1="' + at + '" y1="4" x2="' + at + '" y2="20" stroke="#1c2430" stroke-width="2"/><circle cx="' + vx + '" cy="12" r="5.5" fill="' + dot + '" stroke="#fff" stroke-width="2"/><text x="' + at + '" y="34" font-size="13" fill="#000" text-anchor="middle">' + label + '</text></svg>'; }
   /* ---------- Recession and Bubble Watch ---------- */
   /* ---------- Market Sentiment: AAII Investor Sentiment Survey and the Cboe put/call ratio (sentiment.js, 24 Nov 2026). Same card style as Bubble Watch: one number, a bar with the average marked, her meaning line. ---------- */
   if (window.SENTIMENT && ((SENTIMENT.aaii && SENTIMENT.aaii.length) || (SENTIMENT.cboe && SENTIMENT.cboe.length))) {
     var sentHtml = '';
     var sDate = function (d) { var p = d.split('-'); return MON[+p[1] - 1] + ' ' + (+p[2]) + ' ' + p[0]; };
     var sBar = function (lo, hi, avg, val, col, avgLabel, loLabel, hiLabel) {
-      var w = 300, xx = function (v) { return Math.max(0, Math.min(w, (v - lo) / (hi - lo) * w)); };
-      return '<svg width="' + (w + 20) + '" height="52" viewBox="-10 0 ' + (w + 20) + ' 52"><rect x="0" y="16" width="' + xx(avg) + '" height="10" fill="#d4ebdc"/><rect x="' + xx(avg) + '" y="16" width="' + (w - xx(avg)) + '" height="10" fill="#f3d3cf"/><line x1="' + xx(avg) + '" y1="10" x2="' + xx(avg) + '" y2="32" stroke="#1c2430" stroke-width="2"/><circle cx="' + xx(val) + '" cy="21" r="7" fill="' + col + '" stroke="#fff" stroke-width="2"/>' +
-        '<text x="' + xx(avg) + '" y="46" font-size="11" fill="#6b7686" text-anchor="middle">' + avgLabel + '</text><text x="0" y="46" font-size="11" fill="#6b7686">' + loLabel + '</text><text x="' + w + '" y="46" font-size="11" fill="#6b7686" text-anchor="end">' + hiLabel + '</text></svg>';
+      var w = 150, xx = function (v) { return Math.max(0, Math.min(w, (v - lo) / (hi - lo) * w)); };
+      return lineBar(xx(avg), xx(val), '#d4ebdc', '#f3d3cf', col, avgLabel);
     };
     if (SENTIMENT.aaii && SENTIMENT.aaii.length) {
       var al = SENTIMENT.aaii[SENTIMENT.aaii.length - 1], abv = al.bear > al.avgBear, acol = abv ? '#c0392b' : '#1a7f4b';
       sentHtml += '<div class="card sent1"><h3 style="margin:0 0 2px">AAII Investor Sentiment Survey</h3><b style="font-size:16px;color:' + acol + '">Pessimism signal: ' + (abv ? 'on' : 'none') + '</b><div class="gauge-num" style="color:' + acol + '">' + fmt(al.bear, 1) + '%</div>' +
-        sBar(0, 60, al.avgBear, al.bear, acol, 'average ' + fmt(al.avgBear, 1) + '%', '0', '60%') +
+        sBar(0, 60, al.avgBear, al.bear, acol, fmt(al.avgBear, 1) + '%', '0', '60%') +
         '<div class="note">A weekly survey of where stocks go next. Week ending ' + sDate(al.d) + '.</div></div>';
     }
     if (SENTIMENT.cboe && SENTIMENT.cboe.length && SENTIMENT.benchmark) {
       var cl = SENTIMENT.cboe[SENTIMENT.cboe.length - 1], bm = SENTIMENT.benchmark.equity, cabv = cl.e > bm, ccol = cabv ? '#c0392b' : '#1a7f4b';
       sentHtml += '<div class="card"><h3 style="margin:0 0 2px">Cboe equity put/call ratio</h3><b style="font-size:16px;color:' + ccol + '">Fear signal: ' + (cabv ? 'on' : 'none') + '</b><div class="gauge-num" style="color:' + ccol + '">' + fmt(cl.e, 2) + '</div>' +
-        sBar(0.3, 1.0, bm, cl.e, ccol, 'average ' + fmt(bm, 2), '0.3', '1.0') +
+        sBar(0.3, 1.0, bm, cl.e, ccol, fmt(bm, 2), '0.3', '1.0') +
         '<div class="note">A higher ratio means more investors are buying puts, a sign of fear. ' + sDate(cl.d) + '.</div></div>';
     }
   }
   section('watch', TITLES.watch, '');
   html += '<div class="grid watch watch3">';
   if (DATA.spread) {
-    var s = DATA.spread, lo = -1, hi = 2, w = 300, x = function (v) { return Math.max(0, Math.min(w, (v - lo) / (hi - lo) * w)); }, neg = s.value < 0;
+    var s = DATA.spread, lo = -1, hi = 2, w = 150, x = function (v) { return Math.max(0, Math.min(w, (v - lo) / (hi - lo) * w)); }, neg = s.value < 0;
     html += '<div class="card"><h3 style="margin:0 0 2px"><a href="https://fred.stlouisfed.org/series/T10Y2Y" target="_blank" rel="noopener" style="color:#1a3a7a;text-decoration:underline">10 yr minus 2 yr Treasury spread</a></h3><b style="font-size:16px;color:' + (neg ? '#c0392b' : '#1a7f4b') + '">Recession signal: ' + (neg ? 'on' : 'none') + '</b><div class="gauge-num ' + (neg ? 'down' : 'up') + '">' + signed(s.value, 2) + '<span style="font-size:11px;font-weight:600;white-space:nowrap"> points (' + signed(Math.round(s.value * 100), 0) + '\u00a0bps)</span></div>' +
-      '<svg width="' + (w + 20) + '" height="52" viewBox="-10 0 ' + (w + 20) + ' 52"><rect x="0" y="16" width="' + x(0) + '" height="10" fill="#f3d3cf"/><rect x="' + x(0) + '" y="16" width="' + (w - x(0)) + '" height="10" fill="#d4ebdc"/>' +
-      '<line x1="' + x(0) + '" y1="10" x2="' + x(0) + '" y2="32" stroke="#1c2430" stroke-width="2"/><circle cx="' + x(s.value) + '" cy="21" r="7" fill="' + (neg ? '#c0392b' : '#1a7f4b') + '" stroke="#fff" stroke-width="2"/>' +
-      '<text x="' + x(0) + '" y="46" font-size="11" fill="#6b7686" text-anchor="middle">0 (the warning line)</text><text x="0" y="46" font-size="11" fill="#6b7686">-100 bps</text><text x="' + w + '" y="46" font-size="11" fill="#6b7686" text-anchor="end">+200 bps</text></svg>' +
+      lineBar(x(0), x(s.value), '#f3d3cf', '#d4ebdc', (neg ? '#c0392b' : '#1a7f4b'), '0') +
       '<div class="note">Below 0, expects a recession in 12 months. Updated as of ' + dateLabel(s.asOf) + '.</div></div>';
   }
   if (DATA.shiller) {
-    var sh = DATA.shiller, w2 = 300, x2 = function (v) { return Math.max(0, Math.min(w2, v / 50 * w2)); };
+    var sh = DATA.shiller, w2 = 150, x2 = function (v) { return Math.max(0, Math.min(w2, v / 50 * w2)); };
     html += '<div class="card"><h3><a href="https://www.multpl.com/shiller-pe" target="_blank" rel="noopener" style="color:#1a3a7a;text-decoration:underline">CAPE (Shiller PE)</a></h3><b style="font-size:16px;color:' + ((sh.value > 35) ? '#c0392b' : '#1a7f4b') + '">Bubble signal: ' + ((sh.value > 35) ? 'on' : 'none') + '</b><div class="gauge-num" style="color:#c0392b">' + fmt(sh.value, 2) + '</div>' +
-      '<svg width="' + (w2 + 20) + '" height="52" viewBox="-10 0 ' + (w2 + 20) + ' 52"><rect x="0" y="16" width="' + w2 + '" height="10" fill="#f3d3cf"/><rect x="0" y="16" width="' + x2(35) + '" height="10" fill="#d4ebdc"/>' +
-      '<line x1="' + x2(35) + '" y1="10" x2="' + x2(35) + '" y2="32" stroke="#1c2430" stroke-width="2"/><circle cx="' + x2(sh.value) + '" cy="21" r="7" fill="#c0392b" stroke="#fff" stroke-width="2"/>' +
-      '<text x="' + x2(35) + '" y="46" font-size="11" fill="#6b7686" text-anchor="middle">35 (the warning line)</text><text x="0" y="46" font-size="11" fill="#6b7686">0</text><text x="' + w2 + '" y="46" font-size="11" fill="#6b7686" text-anchor="end">50</text></svg>' +
+      lineBar(x2(35), x2(sh.value), '#d4ebdc', '#f3d3cf', '#c0392b', '35') +
       '<div class="note">&gt;35, expect stock repricing and lower long term returns. Read ' + dateLabel(sh.asOf) + '.</div></div>';
   }
   var lei = manual('Conference Board Leading Economic Index');
@@ -776,14 +778,14 @@
     var partsGauge = '';
     if (dv !== null) {
       var gw = 150, gx = function (v) { return Math.max(0, Math.min(gw, v / 100 * gw)); }, gbad = dv <= 50;
-      partsGauge = '<div style="order:3"><div class="note" style="margin:0;height:22px;line-height:22px;overflow:hidden">Parts rising: <b style="color:' + (gbad ? '#c0392b' : '#1a7f4b') + '">' + fmt(dv / 10, 0) + '</b></div><svg width="' + (gw + 20) + '" height="38" viewBox="-10 0 ' + (gw + 20) + ' 38"><rect x="0" y="8" width="' + gx(50) + '" height="8" fill="#f3d3cf"/><rect x="' + gx(50) + '" y="8" width="' + (gw - gx(50)) + '" height="8" fill="#d4ebdc"/><line x1="' + gx(50) + '" y1="4" x2="' + gx(50) + '" y2="20" stroke="#1c2430" stroke-width="2"/><circle cx="' + gx(dv) + '" cy="12" r="5.5" fill="' + (gbad ? '#c0392b' : '#1a7f4b') + '" stroke="#fff" stroke-width="2"/><text x="' + gx(50) + '" y="33" font-size="10" fill="#6b7686" text-anchor="middle">5</text></svg></div>';
+      partsGauge = '<div style="order:3"><div class="note" style="margin:0;height:22px;line-height:22px;overflow:hidden">Parts rising: <b style="color:' + (gbad ? '#c0392b' : '#1a7f4b') + '">' + fmt(dv / 10, 0) + '</b></div><svg width="' + (gw + 20) + '" height="38" viewBox="-10 0 ' + (gw + 20) + ' 38"><rect x="0" y="8" width="' + gx(50) + '" height="8" fill="#f3d3cf"/><rect x="' + gx(50) + '" y="8" width="' + (gw - gx(50)) + '" height="8" fill="#d4ebdc"/><line x1="' + gx(50) + '" y1="4" x2="' + gx(50) + '" y2="20" stroke="#1c2430" stroke-width="2"/><circle cx="' + gx(dv) + '" cy="12" r="5.5" fill="' + (gbad ? '#c0392b' : '#1a7f4b') + '" stroke="#fff" stroke-width="2"/><text x="' + gx(50) + '" y="34" font-size="13" fill="#6b7686" text-anchor="middle">5</text></svg></div>';
     }
     var nm2 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(String(lat.d).slice(5, 7), 10) % 12], nm = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][(parseInt(String(lpts[lpts.length - 7].d).slice(5, 7), 10) + 11) % 12], wl = lpts[lpts.length - 7].v * Math.sqrt(1 - 0.043), lo = 96, hi = 101, lw = 150, lx = function (v) { return Math.max(0, Math.min(lw, (v - lo) / (hi - lo) * lw)); };
-    var levelGauge = '<div style="order:2"><div class="note" style="margin:0;height:22px;line-height:22px;overflow:hidden">Index <b style="font-size:18px;color:' + (lat.v < wl ? '#c0392b' : '#1a7f4b') + '">' + fmt(lat.v, 1) + '</b></div><svg width="' + (lw + 20) + '" height="38" viewBox="-10 0 ' + (lw + 20) + ' 38"><rect x="0" y="8" width="' + lx(wl) + '" height="8" fill="#f3d3cf"/><rect x="' + lx(wl) + '" y="8" width="' + (lw - lx(wl)) + '" height="8" fill="#d4ebdc"/><line x1="' + lx(wl) + '" y1="4" x2="' + lx(wl) + '" y2="20" stroke="#1c2430" stroke-width="2"/><circle cx="' + lx(lat.v) + '" cy="12" r="5.5" fill="' + (lat.v < wl ? '#c0392b' : '#1a7f4b') + '" stroke="#fff" stroke-width="2"/><text x="' + lx(wl) + '" y="33" font-size="10" fill="#6b7686" text-anchor="middle">' + fmt(wl, 1) + '</text></svg><div style="font-size:12px;font-weight:600;color:' + (lat.v < wl ? '#c0392b' : '#6b7686') + '">Line ' + fmt(wl, 1) + ' = ' + fmt((1 - Math.sqrt(1 - 0.043)) * 100, 1) + '% below ' + nm + ' (' + fmt(lpts[lpts.length - 7].v, 1) + ')</div></div>';
-    html += '<div class="card" style="padding:12px 16px"><div style="display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-start">' +
-      '<div><h3 style="margin:0 0 2px" title="The Conference Board says it tends to turn about seven months before the economy does."><a href="https://www.conference-board.org/topics/us-leading-indicators" target="_blank" rel="noopener" style="color:#1a3a7a;text-decoration:underline">Conference Board Leading Economic Index</a></h3><b style="font-size:16px;color:' + (lnone ? '#1a7f4b' : '#c0392b') + '">Recession signal: ' + (lnone ? 'none' : 'ON') + '</b></div>' + '<div style="order:2;display:flex;flex-wrap:nowrap;gap:18px;flex:0 0 100%">' + levelGauge + partsGauge + '</div>' +
+    var levelGauge = '<div style="order:2"><div class="note" style="margin:0;height:22px;line-height:22px;overflow:hidden">Index <b style="font-size:18px;color:' + (lat.v < wl ? '#c0392b' : '#1a7f4b') + '">' + fmt(lat.v, 1) + '</b></div><svg width="' + (lw + 20) + '" height="38" viewBox="-10 0 ' + (lw + 20) + ' 38"><rect x="0" y="8" width="' + lx(wl) + '" height="8" fill="#f3d3cf"/><rect x="' + lx(wl) + '" y="8" width="' + (lw - lx(wl)) + '" height="8" fill="#d4ebdc"/><line x1="' + lx(wl) + '" y1="4" x2="' + lx(wl) + '" y2="20" stroke="#1c2430" stroke-width="2"/><circle cx="' + lx(lat.v) + '" cy="12" r="5.5" fill="' + (lat.v < wl ? '#c0392b' : '#1a7f4b') + '" stroke="#fff" stroke-width="2"/><text x="' + lx(wl) + '" y="34" font-size="13" fill="#6b7686" text-anchor="middle">' + fmt(wl, 1) + '</text></svg><div style="font-size:12px;font-weight:600;color:' + (lat.v < wl ? '#c0392b' : '#6b7686') + '">Line ' + fmt(wl, 1) + ' = ' + fmt((1 - Math.sqrt(1 - 0.043)) * 100, 1) + '% below ' + nm + ' (' + fmt(lpts[lpts.length - 7].v, 1) + ')</div></div>';
+    html += '<div class="card" style="padding:12px 16px"><div style="display:flex;flex-wrap:wrap;gap:0 28px;align-items:flex-start">' +
+      '<div><h3 style="margin:0 0 2px" title="The Conference Board says it tends to turn about seven months before the economy does."><a href="https://www.conference-board.org/topics/us-leading-indicators" target="_blank" rel="noopener" style="color:#1a3a7a;text-decoration:underline">Conference Board Leading Economic Index</a></h3><b style="font-size:16px;color:' + (lnone ? '#1a7f4b' : '#c0392b') + '">Recession signal: ' + (lnone ? 'none' : 'ON') + '</b></div>' + '<div style="order:2;display:flex;flex-wrap:nowrap;gap:18px;flex:0 0 100%;margin-top:20.6px">' + levelGauge + partsGauge + '</div>' +
       '<div style="display:flex;gap:9px;order:5;flex:0 0 100%">' + (function () { var W = 340, H = 118, x0 = 24, dx = (W - 2 * x0) / 6, lo = 96.6, hi = 100, y = function (v) { return 24 + (hi - v) / (hi - lo) * 66; }; var pts = six.map(function (p, i) { return (x0 + i * dx).toFixed(1) + ',' + y(p.v).toFixed(1); }).join(' '); var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + '<line x1="0" y1="' + y(wl) + '" x2="' + W + '" y2="' + y(wl) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 3"/><text x="' + W + '" y="' + (y(wl) - 5) + '" font-size="13" font-weight="700" fill="#c0392b" text-anchor="end">' + nm2 + ' ' + fmt(wl, 1) + ' (from ' + nm + ')</text><polyline fill="none" stroke="#1a3a7a" stroke-width="2.5" points="' + pts + '"/>'; six.forEach(function (p, i) { var x = x0 + i * dx; s += '<circle cx="' + x + '" cy="' + y(p.v) + '" r="4" fill="#1a3a7a"/><text x="' + x + '" y="' + (y(p.v) - 9) + '" font-size="14" font-weight="650" fill="#1c2430" text-anchor="middle">' + fmt(p.v, 1) + '</text><text x="' + x + '" y="' + (H - 4) + '" font-size="11" fill="#6b7686" text-anchor="middle">' + monthLabel(p.d).split('-')[0] + '</text>'; }); return ''; })() + '</div></div>' +
-      '<div class="src" style="margin-top:2px;font-size:11.5px">Updated monthly' + (lnext ? ', next ' + dateLabel(lnext.points[0].d) : '') + '.</div></div>';
+      '<div class="src" style="margin-top:-3px;font-size:11.5px">Updated monthly' + (lnext ? ', next ' + dateLabel(lnext.points[0].d) : '') + '.</div></div>';
   }
   var gdpW = manual('Real GDP growth (quarterly) annual rate');
   if (gdpW) {
@@ -796,11 +798,9 @@
   }
   var cbxW = manual('Conference Board Expectations Index');
   if (cbxW) {
-    var xp = cbxW.points.filter(function (p) { return p.v !== null; }), xl = xp[xp.length - 1], xpv = xp[xp.length - 2], xlo = 50, xhi = 100, xw = 225, xg = function (v) { return Math.max(0, Math.min(xw, (v - xlo) / (xhi - xlo) * xw)); }, xbad = xl.v < 80;
+    var xp = cbxW.points.filter(function (p) { return p.v !== null; }), xl = xp[xp.length - 1], xpv = xp[xp.length - 2], xlo = 50, xhi = 100, xw = 150, xg = function (v) { return Math.max(0, Math.min(xw, (v - xlo) / (xhi - xlo) * xw)); }, xbad = xl.v < 80;
     html += '<div class="card"><h3 style="margin:0 0 2px"><a href="https://www.conference-board.org/topics/consumer-confidence" target="_blank" rel="noopener" style="color:#1a3a7a;text-decoration:underline">Conference Board Consumer Expectations Index</a></h3><b style="font-size:16px;color:' + (xbad ? '#c0392b' : '#1a7f4b') + '">Recession signal: ' + (xbad ? 'on' : 'none') + '</b><div class="gauge-num ' + (xbad ? 'down' : 'up') + '">' + fmt(xl.v, 1) + '</div>' +
-      '<svg width="' + (xw + 20) + '" height="52" viewBox="-10 0 ' + (xw + 20) + ' 52"><rect x="0" y="16" width="' + xg(80) + '" height="10" fill="#f3d3cf"/><rect x="' + xg(80) + '" y="16" width="' + (xw - xg(80)) + '" height="10" fill="#d4ebdc"/>' +
-      '<line x1="' + xg(80) + '" y1="10" x2="' + xg(80) + '" y2="32" stroke="#1c2430" stroke-width="2"/><circle cx="' + xg(xl.v) + '" cy="21" r="7" fill="' + (xbad ? '#c0392b' : '#1a7f4b') + '" stroke="#fff" stroke-width="2"/>' +
-      '<text x="0" y="46" font-size="11" fill="#000">50</text><text x="' + xg(80) + '" y="46" font-size="11" fill="#000" text-anchor="middle">80 (the warning line)</text><text x="' + xw + '" y="46" font-size="11" fill="#000" text-anchor="end">100</text></svg>' +
+      lineBar(xg(80), xg(xl.v), '#f3d3cf', '#d4ebdc', (xbad ? '#c0392b' : '#1a7f4b'), '80') +
       '<div class="note" style="margin-top:4px">' + monthLabel(xl.d).replace('-', ' 20') + (xpv ? ' · Last month ' + fmt(xpv.v, 1) : '') + '</div></div>';
   }
   html += sentHtml;
