@@ -14,7 +14,8 @@ $shows = @(
   @{ show = "Monday Morning Filter (Morningstar)"; what = "Latest undervalued stocks list"; channel = "UChub1tZZuWn9YYHJZZYTbMg"; page = "https://www.youtube.com/@MorningstarInc/videos"; match = "I (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\s*$" },
   @{ show = "The Real Eisman Playbook (Steve Eisman)"; what = "Latest episode"; channel = "UCzQ2FFVe7m8yIgzXMZtlSjg"; page = "https://www.youtube.com/@RealEismanPlaybook/videos"; match = "The Weekly Wrap" },
   @{ show = "ARC Energy Research Institute podcast"; what = "Latest episode"; rss = "https://www.arcenergyinstitute.com/section/podcasts/feed/"; page = "https://www.arcenergyinstitute.com/section/podcasts/" },
-  @{ show = "The Investor's Podcast (We Study Billionaires)"; what = "Latest episode"; rss = "https://feeds.megaphone.fm/PPLLC8974708240"; page = "https://podcasts.apple.com/us/podcast/the-investors-podcast-we-study-billionaires-the/id928933489" }
+  @{ show = "The Investor's Podcast (We Study Billionaires)"; what = "Latest episode"; rss = "https://feeds.megaphone.fm/PPLLC8974708240"; page = "https://podcasts.apple.com/us/podcast/the-investors-podcast-we-study-billionaires-the/id928933489" },
+  @{ show = "Schwab Coaching"; what = "Latest episode"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts" }
 )
 
 $items = @(); $failed = 0
