@@ -6,5 +6,4 @@ UPDATE-ECON-MARKET.ps1: ok
 UPDATE-ECON-SENTIMENT.ps1: ok
 UPDATE-ECON-CRUDE.ps1: ok
 UPDATE-ECON-LISTENING.ps1: ok
-UPDATE-ECON-GOLD.ps1: CHECK
-    gold spot FAILED, the old file stays: gap in the monthly series between 2026-10 and 2026-12
+UPDATE-ECON-GOLD.ps1: ok
