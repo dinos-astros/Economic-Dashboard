@@ -180,6 +180,11 @@
     return out;
   }  /* a scale that is the same distance above and below zero, so zero is always a labelled tick */
   function symAxis(vals) { var m = Math.max.apply(null, vals.filter(function (v) { return v !== null; }).map(Math.abs)) * 1.1 || 1; return { min: -m, max: m }; }
+  /* hover boxes for the charts: date and values under the pointer (Jill, 3 Dec 2026: numbers on hover for every chart). No commas. */
+  function hn(v, d) { return (+v).toFixed(d || 0); }
+  function sg(v, d) { return (v > 0 ? '+' : '') + hn(v, d); }
+  function dlab(y, doy) { var d = new Date(Date.UTC(y, 0, doy)); return MON[d.getUTCMonth()] + ' ' + d.getUTCDate() + ' ' + y; }
+  function hcov(W, L, T, pw, ph, pts) { return '<rect class="gcov" x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '" fill="transparent" style="cursor:crosshair;touch-action:none" data-g="' + [W, T, ph].join(',') + '" data-p="' + encodeURIComponent(JSON.stringify(pts)) + '"/>'; }
   /* bars on the left scale, optional line on the right scale */
   function barLine(labels, bars, line, o) {
     var W = 520, H = 221, L = 52, R = 52, T = 12, B = 30, pw = W - L - R, ph = H - T - B;
@@ -220,7 +225,7 @@
     tk.forEach(function (v) { var yy = y(v); out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#eef0f4"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" font-size="10.5" fill="#000" text-anchor="end">' + fmt(v, 0) + '</text>'; });
     ser.forEach(function (s, k) { s.vals.forEach(function (v, i) { if (v === null) return; var x0 = L + i * step + (step - gw) / 2 + k * bw, y0 = y(0), y1 = y(v), flat = Math.abs(v) < 0.5; out += '<rect x="' + x0.toFixed(1) + '" y="' + (flat ? y0 - 1 : Math.min(y0, y1)).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (flat ? 2 : Math.max(1, Math.abs(y1 - y0))).toFixed(1) + '" fill="' + s.color + '"/>'; }); });
     if (o.leftTitle) out += '<text transform="rotate(-90 10 ' + (T + ph / 2) + ')" x="10" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.leftTitle) + '</text>';
-    return out + xLabels(labels, W, L, step, 1, H - 170) + '</svg>';
+    return out + xLabels(labels, W, L, step, 1, H - 170) + hcov(W, L, T, pw, ph, labels.map(function (lb, m) { var r = [String(lb).replace('-', ' 20')]; ser.forEach(function (s, k) { if (s.vals[m] !== null) r.push(((o.names || [])[k] || '') + ' ' + sg(s.vals[m], 0)); }); return [L + m * step + step / 2, r]; })) + '</svg>';
   }  /* jobs created: bars per month (total, construction, professional and business) on the primary axis, a line (job openings) on the secondary axis, equal ticks on both */
   function jobsCombo(labels, ser, line, o) {
     var W = 520, H = 235, L = 62, R = 58, T = 12, B = 40, pw = W - L - R, ph = H - T - B, n = labels.length, step = pw / n, i, v, yy, bv = [];
@@ -236,7 +241,7 @@
     out += '<text transform="rotate(-90 10 ' + (T + ph / 2) + ')" x="10" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.leftTitle) + '</text><text transform="rotate(90 ' + (W - 8) + ' ' + (T + ph / 2) + ')" x="' + (W - 8) + '" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.rightTitle) + '</text></svg>';
     return out;
   }  function lineChart(labels, lines, o) {
-    var W = o.compact ? 270 : 520, H = o.h || 170, L = o.compact ? 42 : 56, R = o.compact ? 12 : 56, T = 12, B = 30, pw = W - L - R, ph = H - T - B;
+    var W = o.W || (o.compact ? 270 : 520), H = o.h || 170, L = o.compact ? 42 : 56, R = o.compact ? 12 : 56, T = 12, B = 30, pw = W - L - R, ph = H - T - B;
     var all = []; lines.forEach(function (ln) { all = all.concat(ln.vals); });
     var a = axis(all, o.ref !== undefined ? [o.ref] : []);
     if (o.ref === undefined) { var nums = all.filter(function (v) { return v !== null; }); var mn = Math.min.apply(null, nums), mx = Math.max.apply(null, nums), pad = (mx - mn) * 0.1 || 1; a = { min: mn - pad, max: mx + pad }; }
@@ -449,7 +454,7 @@
     for (i = 0; i < (o.noBars ? 0 : ap.k); i++) { var gv = ap.rlo + i * ap.rstep; yy = T + (ap.k - 1 - i) / (ap.k - 1) * ph; out += '<text x="' + (W - R + 6) + '" y="' + (yy + 4) + '" font-size="10.5" fill="#1a3a7a">' + fmt(gv, ap.rd) + (dk === 'pct' ? '%' : (o.rightUnit || '')) + '</text>'; }    var line = function (arr2, fy, stroke, w, dash, dots) { var pts = [], dd = ''; arr2.forEach(function (x, m) { if (x !== null) { var px = (L + m * step + step / 2).toFixed(1), py = fy(x).toFixed(1); pts.push(px + ',' + py); if (dots) dd += '<circle cx="' + px + '" cy="' + py + '" r="3.5" fill="' + stroke + '"/>'; } }); return (pts.length > 1 ? '<polyline fill="none" stroke="' + stroke + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="5 3"' : '') + ' points="' + pts.join(' ') + '"/>' : '') + dd; };
     out += line(yl, y2, '#1a3a7a', 2, true, false) + line(ly, y1, '#a9b1bd', 3, false, true) + line(lv, y1, '#d9822b', 3, false, true);
     lab.forEach(function (lb, m) { var p = lb.split('-'), x = (L + m * step + step / 2).toFixed(1); out += '<text x="' + x + '" y="' + (H - 14) + '" font-size="10.5" fill="#6b7686" text-anchor="middle">' + esc(p[0]) + '</text>'; if (!o.lastYear && (m === 0 || p[0] === 'Jan')) out += '<text x="' + x + '" y="' + (H - 2) + '" font-size="10.5" fill="#6b7686" text-anchor="middle">20' + p[1] + '</text>'; });
-    if (o.leftTitle) out += '<text transform="rotate(-90 10 ' + (T + ph / 2) + ')" x="10" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.leftTitle) + '</text>'; if (o.rightTitle && !o.noBars) out += '<text transform="rotate(90 ' + (W - 8) + ' ' + (T + ph / 2) + ')" x="' + (W - 8) + '" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.rightTitle) + '</text>'; var hasYoy = yl.filter(function (x) { return x !== null; }).length > 1, hasLy = ly.filter(function (x) { return x !== null; }).length > 1; return card(sp.t, '', out + '</svg>', legend([['#d9822b', (o.lastYear ? String(raw[last]).slice(0, 4) : (o.lineLabel || 'Actual')), 'marker']].concat(hasYoy ? [['#1a3a7a', 'Change from last year' + (dk === 'pct' ? ', %' : ''), 'dash']] : [], hasLy ? [['#a9b1bd', String(parseInt(String(raw[last]).slice(0, 4), 10) - 1), 'marker']] : [], (o.noBars ? [] : [['#1a3a7a', (o.barLabel || 'Change from last month' + (dk === 'pct' ? ', %' : ''))]]))));
+    if (o.leftTitle) out += '<text transform="rotate(-90 10 ' + (T + ph / 2) + ')" x="10" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.leftTitle) + '</text>'; if (o.rightTitle && !o.noBars) out += '<text transform="rotate(90 ' + (W - 8) + ' ' + (T + ph / 2) + ')" x="' + (W - 8) + '" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.rightTitle) + '</text>'; var hasYoy = yl.filter(function (x) { return x !== null; }).length > 1, hasLy = ly.filter(function (x) { return x !== null; }).length > 1; var hyr = parseInt(String(raw[last]).slice(0, 4), 10), hunit = dk === 'pct' ? '%' : (o.rightUnit || ''); out += hcov(W, L, T, pw, ph, lab.map(function (lb, m) { var r = [String(lb).replace('-', ' 20')]; if (lv[m] !== null) r.push((o.lastYear ? hyr : (o.lineLabel || 'Actual')) + ' ' + hn(lv[m], o.levelDec) + (o.leftUnit || '')); if (ly[m] !== null) r.push((hyr - 1) + ' ' + hn(ly[m], o.levelDec) + (o.leftUnit || '')); if (!o.noBars && mb[m] !== null) r.push((o.barLabel || 'Change from last month') + ' ' + sg(mb[m], dk === 'pct' ? 1 : (o.barDec === undefined ? 1 : o.barDec)) + hunit); if (yl[m] !== null) r.push('Change from last year ' + sg(yl[m], 1) + hunit); return [L + m * step + step / 2, r]; })); return card(sp.t, '', out + '</svg>', legend([['#d9822b', (o.lastYear ? String(raw[last]).slice(0, 4) : (o.lineLabel || 'Actual')), 'marker']].concat(hasYoy ? [['#1a3a7a', 'Change from last year' + (dk === 'pct' ? ', %' : ''), 'dash']] : [], hasLy ? [['#a9b1bd', String(parseInt(String(raw[last]).slice(0, 4), 10) - 1), 'marker']] : [], (o.noBars ? [] : [['#1a3a7a', (o.barLabel || 'Change from last month' + (dk === 'pct' ? ', %' : ''))]]))));
   }  /* rig counts as in the MAD report: one group per month, January to December, last year (light grey) beside this year (orange), the count written on each bar. cur and prev are 12 monthly averages, null where there is none yet. */
   function rigMonthlyCard(title, cur, prev, o) {
     var W = 520, H = 200, L = 52, R = (o.wti ? 58 : 16), T = 12, B = 40, pw = W - L - R, ph = H - T - B, i, v, yy;
@@ -497,6 +502,10 @@
     var mid = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
     mid.forEach(function (d, m) { out += '<text x="' + X(d).toFixed(1) + '" y="' + (H - 14) + '" font-size="10.5" fill="#6b7686" text-anchor="middle">' + MON[m] + '</text>'; });
     out += '<text transform="rotate(-90 10 ' + (T + ph / 2) + ')" x="10" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.leftTitle) + '</text><text transform="rotate(90 ' + (W - 8) + ' ' + (T + ph / 2) + ')" x="' + (W - 8) + '" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.rightTitle) + '</text></svg>';
+    var hrig = cur.map(function (p, i) { var r = [dlab(o.year, p.doy), o.year + ' rigs ' + p.v]; var q = prev.filter(function (z) { return Math.abs(z.doy - p.doy) <= 4; })[0]; if (q) r.push((o.year - 1) + ' rigs ' + q.v); var b = bars.filter(function (z) { return z.doy === p.doy; })[0]; if (b) r.push(o.barLabel + ' ' + sg(b.v, 1) + '%'); return [X(p.doy), r]; });
+    var hlast = cur.length ? cur[cur.length - 1].doy : 0;
+    prev.forEach(function (q) { if (q.doy > hlast + 4) hrig.push([X(q.doy), [dlab(o.year - 1, q.doy), (o.year - 1) + ' rigs ' + q.v]]); });
+    out = out.replace(/<\/svg>$/, hcov(W, L, T, pw, ph, hrig) + '</svg>');
     return card(title, o.note || '', out, legend([['#d9822b', String(o.year), 'line'], ['#a9b1bd', String(o.year - 1), 'line'], ['#1a3a7a', o.barLabel]]));
   }  /* weekly version of the same layout: total on the left axis as an orange line, the change from last week as navy bars on the right axis, equal ticks on both */
   function weeklyCard(title, labels, lineVals, barVals, o) {
@@ -528,6 +537,7 @@
     leftLines.forEach(function (l) { out += poly(l.vals, y1, l.color, 2); });
     out += xLabels(labels, W, L, step, Math.max(1, Math.round(n / 8)));
     out += '<text transform="rotate(-90 10 ' + (T + ph / 2) + ')" x="10" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.leftTitle) + '</text><text transform="rotate(90 ' + (W - 8) + ' ' + (T + ph / 2) + ')" x="' + (W - 8) + '" y="' + (T + ph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">' + esc(o.rightTitle) + '</text></svg>';
+    out = out.replace(/<\/svg>$/, hcov(W, L, T, pw, ph, labels.map(function (lb, m) { var r = [String(lb).replace('-', ' 20')]; leftLines.forEach(function (l, k) { if (l.vals[m] !== null) r.push(((o.names || [])[k] || '') + ' ' + hn(l.vals[m], 1) + (o.leftUnit || '')); }); if (rightLine.vals[m] !== null) r.push((o.rightName || o.rightTitle) + ' ' + hn(rightLine.vals[m], 0)); return [L + m * step + step / 2, r]; })) + '</svg>');
     return out;
   }  function specCard(id, points, srcNote) {
     points = withHistory(id, points);
@@ -846,7 +856,7 @@
     var poly = function (pts, stroke, w, dash) { return '<polyline fill="none" stroke="' + stroke + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="5 3"' : '') + ' points="' + pts.map(function (p) { return cx(p[0]).toFixed(1) + ',' + cyy(p[1]).toFixed(1); }).join(' ') + '"/>'; };
     csv += poly(band.map(function (b) { return [b.x, b.max]; }), '#9aa5b5', 1.6) + poly(band.map(function (b) { return [b.x, b.min]; }), '#9aa5b5', 1.6) + poly(band.map(function (b) { return [b.x, b.avg]; }), '#d9822b', 2, true) + poly(cur.map(function (w) { return [(w.doy - 0.5) / 365, w.v]; }), '#1a3a7a', 3);
     ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].forEach(function (mn, i) { csv += '<text x="' + cx((i * 30.4 + 15) / 365).toFixed(1) + '" y="' + (CH - 14) + '" font-size="10.5" fill="#6b7686" text-anchor="middle">' + mn + '</text>'; });
-    csv += '<text transform="rotate(-90 10 ' + (CT + cph / 2) + ')" x="10" y="' + (CT + cph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">Million barrels</text></svg>';
+    csv += '<text transform="rotate(-90 10 ' + (CT + cph / 2) + ')" x="10" y="' + (CT + cph / 2) + '" font-size="10.5" fill="#000" text-anchor="middle">Million barrels</text></svg>'; csv = csv.replace(/<\/svg>$/, hcov(CW, CL, CT, cpw, cph, band.map(function (b) { var r = [dlab(cy, b.b * 7 + 4).replace(' ' + cy, '')]; var w = cur.filter(function (z) { return Math.floor((z.doy - 1) / 7) === b.b; }).slice(-1)[0]; if (w) r.push(cy + ' ' + hn(w.v, 1)); r.push('5 year average ' + hn(b.avg, 1)); r.push('5 year high ' + hn(b.max, 1)); r.push('5 year low ' + hn(b.min, 1)); return [cx(b.x), r]; })) + '</svg>');
     html += '<div class="card"><h3>US crude oil stocks (million barrels)</h3><div class="note">Crude stocks below the 5-year average support oil prices</div>' + csv + legend([['#1a3a7a', String(cy), 'line'], ['#d9822b', '5-year average', 'dash'], ['#9aa5b5', '5-year high and low', 'line']]) + '</div>'; html += rigW;
   }
   html += '</div>';
@@ -884,7 +894,7 @@
     var jcm = {}, jmf = {}, jmn = {}, jpm = {}; jcC.points.forEach(function (p) { jcm[p.d] = p.v; }); jcMf.points.forEach(function (p) { jmf[p.d] = p.v; }); jcMn.points.forEach(function (p) { jmn[p.d] = p.v; }); jcP.points.forEach(function (p) { jpm[p.d] = p.v; });
     var jcAll = jcC.points.filter(function (p) { return p.v !== null; }).map(function (p) { return p.d; }), jcMonths = jcAll.slice(-12);
     var jcChg = function (m) { return jcMonths.map(function (d) { var y = +d.slice(0, 4), mo = +d.slice(5, 7), pk = (mo === 1 ? (y - 1) + '-12' : y + '-' + (mo - 1 < 10 ? '0' : '') + (mo - 1)); return (m[d] != null && m[pk] != null) ? m[d] - m[pk] : null; }); };
-    html += card('Jobs created: blue collar and white collar', '', groupedBars(jcMonths.map(monthLabel), [{ vals: jcChg(jcm).map(function (v, i) { var w = jcChg(jmf)[i], x = jcChg(jmn)[i]; return (v === null || w === null || x === null) ? null : v + w + x; }), color: '#1a3a7a' }, { vals: jcChg(jpm), color: '#d9822b' }], { leftTitle: 'Jobs created (thousands)' }), legend([['#1a3a7a', 'Blue collar MoM units (construction / manufacturing / mining)'], ['#d9822b', 'White collar MoM units (professional and business services)']]));
+    html += card('Jobs created: blue collar and white collar', '', groupedBars(jcMonths.map(monthLabel), [{ vals: jcChg(jcm).map(function (v, i) { var w = jcChg(jmf)[i], x = jcChg(jmn)[i]; return (v === null || w === null || x === null) ? null : v + w + x; }), color: '#1a3a7a' }, { vals: jcChg(jpm), color: '#d9822b' }], { leftTitle: 'Jobs created (thousands)', names: ['Blue collar (thousands)', 'White collar (thousands)'] }), legend([['#1a3a7a', 'Blue collar MoM units (construction / manufacturing / mining)'], ['#d9822b', 'White collar MoM units (professional and business services)']]));
   }
   var ic = manual('Initial jobless claims (weekly)'), i4 = manual('Initial jobless claims, 4-week average');
   var hou = manual('Houston unemployment rate (seasonally adjusted)');
@@ -893,7 +903,7 @@
     var uN = {}, uH = {}, uC = {}, uCn = {}; natU.forEach(function (p) { uN[p.d] = p.v; }); hou.points.forEach(function (p) { uH[p.d] = p.v; });
     var uMonths = natU.map(function (p) { return p.d; }).slice(-12), uget = function (m) { return uMonths.map(function (d) { return (m[d] === undefined || m[d] === null) ? null : m[d]; }); };
     if (ic) { ic.points.forEach(function (p) { if (p.v === null) return; var mk = p.d.slice(0, 7); uC[mk] = (uC[mk] || 0) + p.v; uCn[mk] = (uCn[mk] || 0) + 1; }); Object.keys(uC).forEach(function (k) { uC[k] = Math.round(uC[k] / uCn[k]); }); }
-    html += card('Unemployment rate and jobless claims', '', twoAxisLines(uMonths.map(monthLabel), [{ vals: uget(uH), color: '#d9822b' }, { vals: uget(uN), color: '#1a3a7a' }], { vals: uget(uC), color: '#b9c5d6' }, { rightBars: true, leftZero: true, leftUnit: '%', leftTitle: 'Unemployment rate', rightTitle: 'Claims' }), legend([['#d9822b', 'Houston unemployment rate', 'line'], ['#1a3a7a', 'National unemployment rate', 'line'], ['#b9c5d6', 'National initial jobless claims monthly average (right axis)']]));
+    html += card('Unemployment rate and jobless claims', '', twoAxisLines(uMonths.map(monthLabel), [{ vals: uget(uH), color: '#d9822b' }, { vals: uget(uN), color: '#1a3a7a' }], { vals: uget(uC), color: '#b9c5d6' }, { names: ['Houston', 'National'], rightName: 'Claims monthly average', rightBars: true, leftZero: true, leftUnit: '%', leftTitle: 'Unemployment rate', rightTitle: 'Claims' }), legend([['#d9822b', 'Houston unemployment rate', 'line'], ['#1a3a7a', 'National unemployment rate', 'line'], ['#b9c5d6', 'National initial jobless claims monthly average (right axis)']]));
   } else { if (hou) html += specCard('houston', hou.points.map(function (p) { return { d: p.d, v: p.v }; })); html += blsCard('unrate'); }
   html += '</div>';
 
@@ -923,7 +933,7 @@
     if (ps && ss) {
       var pp = withHistory('uspermits', ps.points), sp2 = withHistory('usstarts', ss.points), sm = {}; sp2.forEach(function (p) { sm[p.d] = p.v; });
       var rows = pp.filter(function (p) { return sm[p.d] !== undefined; }), cut = Math.max(0, rows.length - 60); rows = rows.slice(cut);
-      html += card('US building permits and housing starts', '', lineChart(rows.map(function (p) { return monthLabel(p.d); }), [{ vals: rows.map(function (p) { return p.v; }), color: '#d9822b' }, { vals: rows.map(function (p) { return sm[p.d]; }), color: '#1a3a7a' }], { dec: 0, leftTitle: 'Permits and starts (thousands)', h: 250 }), legend([['#d9822b', 'Building permits', 'line'], ['#1a3a7a', 'Housing starts', 'line']]));
+      html += card('US building permits and housing starts', '', lineChart(rows.map(function (p) { return monthLabel(p.d); }), [{ name: 'Permits', vals: rows.map(function (p) { return p.v; }), color: '#d9822b' }, { name: 'Starts', vals: rows.map(function (p) { return sm[p.d]; }), color: '#1a3a7a' }], { dec: 0, leftTitle: 'Permits and starts (thousands)', W: 390, h: 188, hover: true }), legend([['#d9822b', 'Building permits', 'line'], ['#1a3a7a', 'Housing starts', 'line']]));
     }
   })();
   (function () {
@@ -931,12 +941,12 @@
     var cityS = defs.map(function (d) { var s = mseries(d[0]); return s ? { d: d, pts: s.points } : null; }).filter(function (x) { return x; }), tx = null;
     if (!cityS.length) return;
     var months = cityS[0].pts.map(function (p) { return p.d; }), series = function (pts) { var m = {}; pts.forEach(function (p) { m[p.d] = p.v; }); return months.map(function (d) { return m[d] === undefined ? null : m[d]; }); };
-    var left = cityS.map(function (x) { return { vals: series(x.pts), color: x.d[2] }; });
+    var left = cityS.map(function (x) { return { name: x.d[1], vals: series(x.pts), color: x.d[2] }; });
     var leg = cityS.map(function (x) { return [x.d[2], x.d[1], 'line']; });
     if (tx) {
       html += card('Building permits for the four cities and Texas', '', twoAxisLines(months.map(monthLabel), left, { vals: series(tx.points), color: '#6b7686' }, { leftTitle: 'Four cities (units a month)', rightTitle: 'Texas (units a month)' }), legend(leg.concat([['#6b7686', 'Texas (right axis)', 'line']])));
     } else {
-      html += card('Building permits for the four cities', '', lineChart(months.map(monthLabel), left, { dec: 0, leftTitle: 'Permits', h: 250 }), legend(leg));
+      html += card('Building permits for the four cities', '', lineChart(months.map(monthLabel), left, { dec: 0, leftTitle: 'Permits', W: 390, h: 188, hover: true }), legend(leg));
     }  })();
 
   var cities =['Dallas-Fort Worth', 'Houston', 'Austin', 'San Antonio'];
@@ -953,8 +963,8 @@
   var qs = []; (M.vacancy || []).forEach(function (v) { v.quarters.forEach(function (q) { if (qs.indexOf(q.q) < 0) qs.push(q.q); }); });
   if (qs.length) {
     var ccol = { 'Dallas-Fort Worth': '#c0392b', 'Houston': '#1a3a7a', 'Austin': '#8e44ad', 'San Antonio': '#1a8f6f' }, occLines = [], occLeg = [];
-    cities.forEach(function (c) { var v = vacOf(c); if (!v) return; occLines.push({ vals: qs.map(function (q) { var f = v.quarters.filter(function (x) { return x.q === q; })[0]; return f ? 100 - f.vacancy : null; }), color: ccol[c] }); occLeg.push([ccol[c], c, 'line']); });
-    html += card('Texas Metros Apartment Occupancy Rate', '', lineChart(qs, occLines, { dec: 1, unit: '%', leftTitle: 'Apartment occupancy', h: 250, endLabels: occLines.map(function (ln, k) { var ab = { 'Dallas-Fort Worth': 'DFW', 'Houston': 'HOU', 'Austin': 'AUS', 'San Antonio': 'SA' }[occLeg[k][1]] || occLeg[k][1], lv = ln.vals.filter(function (v) { return v !== null; }).slice(-1)[0]; return ab + ' ' + fmt(lv, 1) + '%'; }) }), legend(occLeg));
+    cities.forEach(function (c) { var v = vacOf(c); if (!v) return; occLines.push({ name: c, vals: qs.map(function (q) { var f = v.quarters.filter(function (x) { return x.q === q; })[0]; return f ? 100 - f.vacancy : null; }), color: ccol[c] }); occLeg.push([ccol[c], c, 'line']); });
+    html += card('Texas Metros Apartment Occupancy Rate', '', lineChart(qs, occLines, { dec: 1, unit: '%', hover: true, leftTitle: 'Apartment occupancy', W: 390, h: 188, endLabels: occLines.map(function (ln, k) { var ab = { 'Dallas-Fort Worth': 'DFW', 'Houston': 'HOU', 'Austin': 'AUS', 'San Antonio': 'SA' }[occLeg[k][1]] || occLeg[k][1], lv = ln.vals.filter(function (v) { return v !== null; }).slice(-1)[0]; return ab + ' ' + fmt(lv, 1) + '%'; }) }).replace(/font-size="1[01]\.5"/g, 'font-size="15"'), legend(occLeg));
   }
   html += '</div>';  /* end of the Building Activity row */
   /* ---------- Houston home prices and inventory (HAR) ---------- */
@@ -1210,10 +1220,10 @@
     grp.style.display = ''; var ln = grp.querySelector('.lv'); ln.setAttribute('x1', X); ln.setAttribute('x2', X); ln.setAttribute('y1', T); ln.setAttribute('y2', T + ph);
     grp.querySelectorAll('circle,text').forEach(function (n) { grp.removeChild(n); });
     var rows = [lb[i]]; vs.forEach(function (v, k) { if (v[i] !== null) { rows.push((nm[k] ? nm[k] + ' ' : '') + v[i].toFixed(dec)); grp.appendChild(el('circle', { cx: X, cy: T + (mx - v[i]) / (mx - mn) * ph, r: 4, fill: co[k], stroke: '#fff', 'stroke-width': 1.5 })); } });
-    var texts = rows.map(function (t, k) { var e = el('text', { 'font-size': 11, fill: '#000', 'font-weight': k ? 400 : 700 }); e.textContent = t; grp.appendChild(e); return e; });
-    var w = Math.max.apply(null, texts.map(function (t) { return t.getComputedTextLength(); })) + 14, hgt = rows.length * 15 + 8, bx = X + 10; if (bx + w > W - 4) bx = X - 10 - w; if (bx < 2) bx = 2;
+    var texts = rows.map(function (t, k) { var e = el('text', { 'font-size': 14, fill: '#000', 'font-weight': k ? 400 : 700 }); e.textContent = t; grp.appendChild(e); return e; });
+    var w = Math.max.apply(null, texts.map(function (t) { return t.getComputedTextLength(); })) + 14, hgt = rows.length * 18 + 8, bx = X + 10; if (bx + w > W - 4) bx = X - 10 - w; if (bx < 2) bx = 2;
     var by = T + 4, r = grp.querySelector('.lr'); r.setAttribute('x', bx); r.setAttribute('y', by); r.setAttribute('width', w); r.setAttribute('height', hgt);
-    texts.forEach(function (t, k) { t.setAttribute('x', bx + 7); t.setAttribute('y', by + 15 + k * 15); });
+    texts.forEach(function (t, k) { t.setAttribute('x', bx + 7); t.setAttribute('y', by + 17 + k * 18); });
   }
   document.addEventListener('pointermove', mvL); document.addEventListener('pointerdown', mvL);
 })();
@@ -1242,6 +1252,65 @@
   }
   document.addEventListener('pointermove', move); document.addEventListener('pointerdown', move);
   document.documentElement.addEventListener('pointerleave', hide);
+})();
+</script>
+<script>
+/* hover boxes on the other charts (Jill, 3 Dec 2026) */
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(n, a) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  function move(ev) {
+    var o = ev.target;
+    if (!o.classList || !o.classList.contains('gcov')) { document.querySelectorAll('.gch').forEach(function (g) { g.style.display = 'none'; }); return; }
+    var sv = o.ownerSVGElement, b = sv.getBoundingClientRect(), g = o.getAttribute('data-g').split(',').map(Number), W = g[0], T = g[1], ph = g[2];
+    var pts = JSON.parse(decodeURIComponent(o.getAttribute('data-p'))), x = (ev.clientX - b.left) * W / b.width, best = pts[0];
+    pts.forEach(function (p) { if (Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p; });
+    var X = best[0], rows = best[1], grp = sv.querySelector('.gch');
+    if (grp) sv.removeChild(grp);
+    grp = el('g', { 'class': 'gch', 'pointer-events': 'none' }); sv.appendChild(grp);
+    grp.appendChild(el('line', { x1: X, x2: X, y1: T, y2: T + ph, stroke: '#898781', 'stroke-dasharray': '3 3' }));
+    var r = el('rect', { rx: 4, fill: '#fff', stroke: '#898781' }); grp.appendChild(r);
+    var texts = rows.map(function (s, k) { var e = el('text', { 'font-size': 14, fill: '#000', 'font-weight': k ? 400 : 700 }); e.textContent = String(s).replace(/,/g, ''); grp.appendChild(e); return e; });
+    var w = Math.max.apply(null, texts.map(function (t) { return t.getComputedTextLength(); })) + 14, h = rows.length * 18 + 8, bx = X + 10;
+    if (bx + w > W - 4) bx = X - 10 - w; if (bx < 2) bx = 2;
+    r.setAttribute('x', bx); r.setAttribute('y', T + 4); r.setAttribute('width', w); r.setAttribute('height', h);
+    texts.forEach(function (t, k) { t.setAttribute('x', bx + 7); t.setAttribute('y', T + 21 + k * 18); });
+  }
+  document.addEventListener('pointermove', move); document.addEventListener('pointerdown', move);
+})();
+</script>
+<script>
+/* bigger chart numbers inside the same tiles (Jill, 3 Dec 2026): every chart text is enlarged, then reduced only as far as needed so nothing collides */
+(function () {
+  function box(t) { return t.getBoundingClientRect(); }
+  function hit(a, b) { return a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 2.5 && b.top < a.bottom - 2.5; }
+  Array.prototype.forEach.call(document.querySelectorAll('.card svg[viewBox]'), function (s) {
+    var vb = s.viewBox.baseVal, w = s.getBoundingClientRect().width;
+    if (!vb || vb.width < 380 || vb.height < 150 || !w || s.closest('.tradingview-widget-container')) return;
+    var sc = s.getBoundingClientRect().width / (s.clientWidth || w) || 1, cw = w / sc;
+    /* quarter labels: quarter on top, year underneath at the first one and each Q1, like the month charts */
+    Array.prototype.slice.call(s.querySelectorAll('text')).filter(function (t) { return /^20\d\d Q\d$/.test(t.textContent); }).forEach(function (t, i) { var p = t.textContent.split(' '), y = parseFloat(t.getAttribute('y')) - 3; t.textContent = p[1]; t.setAttribute('y', y); if (i === 0 || p[1] === 'Q1') { var u = t.cloneNode(false); u.textContent = p[0]; u.setAttribute('y', y + 12); s.appendChild(u); } });
+    var all = Array.prototype.slice.call(s.querySelectorAll('text')); if (!all.length) return;
+    s.style.overflow = 'visible';
+    var flat = [], rot = [];
+    all.forEach(function (t) { t._o = parseFloat(t.getAttribute('font-size')) || 10.5; t._y = parseFloat(t.getAttribute('y')); (/rotate/.test(t.getAttribute('transform') || '') ? rot : flat).push(t); });
+    var want = Math.min(17, 12 * vb.width / cw);
+    function size(f) {
+      flat.forEach(function (t) { t.setAttribute('font-size', Math.max(t._o, f)); if (/^20\d\d$/.test(t.textContent) && t._y > vb.height - 20) t.setAttribute('y', t._y + Math.max(0, f - t._o) * 0.6); });
+    }
+    function clash() { for (var i = 0; i < flat.length; i++) { var a = box(flat[i]); for (var j = i + 1; j < flat.length; j++) if (hit(a, box(flat[j]))) return true; } return false; }
+    var every = flat, low = every.filter(function (t) { return t._y > vb.height - 45; }), up = every.filter(function (t) { return low.indexOf(t) < 0; }), got = [];
+    [up, low].forEach(function (grp) { flat = grp; var g = want; size(g); while (g > 10.5 && clash()) { g -= 0.5; size(g); } got.push(g); });
+    flat = every; var f = got[0];
+    rot.forEach(function (t) {
+      var m = /rotate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(t.getAttribute('transform')); if (!m || Math.abs(+m[1]) !== 90) return;
+      var fs = Math.max(t._o, f); t.setAttribute('font-size', fs); while (fs > 9 && t.getComputedTextLength() > vb.height - 2) { fs -= 0.5; t.setAttribute('font-size', fs); }
+      var cx = +m[2], cy = vb.height / 2 - 8, left = +m[1] < 0;
+      if (t.getComputedTextLength() > vb.height - 30) cy = vb.height / 2;
+      function put() { t.setAttribute('x', cx); t.setAttribute('y', cy); t.setAttribute('transform', 'rotate(' + m[1] + ' ' + cx + ' ' + cy + ')'); }
+      put(); var n = 0; while (n++ < 24 && flat.some(function (u) { return hit(box(t), box(u)); })) { cx += left ? -1 : 1; put(); }
+    });
+  });
 })();
 </script>
 </body>
