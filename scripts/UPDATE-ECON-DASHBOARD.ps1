@@ -100,10 +100,13 @@ function Get-TreasuryRows([string]$type) {
   # Newest first. Early in the year the current year alone is too short for six months, so add the year before.
   $all = @()
   foreach ($y in @($now.Year, ($now.Year - 1))) {
-    $u = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/$y/all?type=$type&field_tdr_date_value=$y&page&_format=csv"
-    $all += @((Get-Web $u) | ConvertFrom-Csv)
+    # Treasury moved the yearly files (found 3 Dec 2026, the old address answers 404)
+    $u = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-$y.csv"
+    try { $all += @((Get-Web $u) | ConvertFrom-Csv) }
+    catch { if ($y -ne $now.Year -or $now.Month -ne 1) { throw } }   # a new year's file may not be there in early January
     if ($all.Count -ge 130) { break }
   }
+  if ($all.Count -lt 100) { throw "Treasury yearly file too short ($($all.Count) rows)" }
   return $all
 }
 try {
@@ -289,6 +292,19 @@ $have = @{}
 if (Test-Path $csv) { Import-Csv $csv | ForEach-Object { $have[($_.ObservationDate + "|" + $_.Indicator)] = $true } }
 $new = @($readings | Where-Object { -not $have.ContainsKey($_.ObservationDate + "|" + $_.Indicator) })
 if ($new.Count -gt 0) { $new | Export-Csv -Path $csv -NoTypeInformation -Append -Encoding UTF8 }
+
+# ---------- A source that fails keeps its last good reading: a tile never vanishes (3 Dec 2026) ----------
+if (-not $spread -and $prev -and $prev.spread) { $spread = $prev.spread }
+if ($prev -and $prev.tiles) {
+  $keep = @("vix", "spx", "ndx", "dxy", "gld", "t3m", "t10", "prime", "real10", "effr", "mort30")
+  $old = @($prev.tiles)
+  for ($i = 0; $i -lt $old.Count; $i++) {
+    $id = $old[$i].id
+    if ($keep -contains $id -and -not @($tiles | Where-Object { $_.id -eq $id }).Count) {
+      $tiles.Insert([Math]::Min($i, $tiles.Count), $old[$i])
+    }
+  }
+}
 
 # ---------- Write data.js for the page ----------
 $data = New-Object System.Collections.Specialized.OrderedDictionary
