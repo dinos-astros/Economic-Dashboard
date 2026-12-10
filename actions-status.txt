@@ -1,9 +1,8 @@
 ﻿UPDATE-ECON-DASHBOARD.ps1: CHECK
-    FAILED: Shiller PE :: kept the reading from 2026-12-08: multpl.com: Unable to connect to the remote server ; second source: Retrieving the COM class factory for component with CLSID {00000000-0000-000
+    FAILED: Shiller PE :: kept the reading from 2026-12-09: multpl.com: Unable to connect to the remote server ; second source: Retrieving the COM class factory for component with CLSID {00000000-0000-000
 UPDATE-ECON-VIX.ps1: ok
 UPDATE-ECON-MARKET.ps1: ok
 UPDATE-ECON-SENTIMENT.ps1: ok
 UPDATE-ECON-CRUDE.ps1: ok
-UPDATE-ECON-LISTENING.ps1: CHECK
-    UPDATE-ECON-LISTENING.ps1: FAILED to read 1 of 5 shows
+UPDATE-ECON-LISTENING.ps1: ok
 UPDATE-ECON-GOLD.ps1: ok
