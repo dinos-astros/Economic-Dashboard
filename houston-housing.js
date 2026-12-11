@@ -2,5 +2,6 @@
 // Add each new month at the end of the list. Year-ago values are the ones HAR prints in the same release.
 window.HOUSTON = { source: "Houston Association of Realtors", url: "https://www.har.com/content/department/mls", months: [
   { d: "2026-09", median: 325000, medianYago: 325990, listings: 40192, listingsYoy: 6.3, inventory: 5.5, inventoryYago: 5.1, sales: 7030, salesYoy: -5.7, condo: { median: 209000, medianYoy: -9.1, listings: 3609, listingsYoy: 6.9, inventory: 9.3, inventoryYago: 8.0, sales: 323, salesYoy: -21.0 } },
-  { d: "2026-10", median: 320000, medianYoy: -3, listings: 40253, listingsYoy: 6.8, inventory: 5.5, inventoryYago: 5.1, sales: 6348, salesYoy: -14.9, condo: { median: 197500, medianYoy: -3.7, listings: 3586, listingsYoy: 5.6, inventory: 9.4, inventoryYago: 8.2, sales: 336, salesYoy: -23.5 } }
+  { d: "2026-10", median: 320000, medianYoy: -3, listings: 40253, listingsYoy: 6.8, inventory: 5.5, inventoryYago: 5.1, sales: 6348, salesYoy: -14.9, condo: { median: 197500, medianYoy: -3.7, listings: 3586, listingsYoy: 5.6, inventory: 9.4, inventoryYago: 8.2, sales: 336, salesYoy: -23.5 } },
+  { d: "2026-11", median: 312500, medianYoy: -3.8, listings: 38497, listingsYoy: 6.5, inventory: 5.3, inventoryYago: 4.9, sales: 5517, salesYoy: -12.3, condo: { median: 199000, medianYoy: -13.5, listings: 3508, listingsYoy: 7.7, inventory: 9.3, inventoryYago: 7.9, sales: 272, salesYoy: -20.5 } }
 ] };
