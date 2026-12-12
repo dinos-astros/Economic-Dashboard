@@ -39,19 +39,22 @@ jobs:
           tzutil /s 'Central Standard Time'
           $out = Join-Path $env:RUNNER_TEMP 'out'
           New-Item -ItemType Directory -Force $out | Out-Null
-          $files = 'data.js','gold-spot.js','gold-etf.js','market.js','sentiment.js','crude.js','listening.js','releases.js'
+          $files = 'data.js','gold-spot.js','gold-etf.js','market.js','sentiment.js','crude.js','listening.js','releases.js','monthly.js','manual-readings.csv','bls-last.txt'
           foreach ($f in $files) { if (Test-Path $f) { Copy-Item $f $out -Force } }
           $env:ECON_OUT = $out
           $status = @()
           $scripts = 'UPDATE-ECON-DASHBOARD.ps1','UPDATE-ECON-VIX.ps1','UPDATE-ECON-MARKET.ps1','UPDATE-ECON-SENTIMENT.ps1','UPDATE-ECON-CRUDE.ps1','UPDATE-ECON-LISTENING.ps1','UPDATE-ECON-GOLD.ps1'
           # the release calendar (added 12 Dec 2026, so it keeps filling when the owner's computer is off): once a day, on the first run after 6 AM Central, and on weekends
           $nowC = Get-Date
+          # the slower indicators (added 12 Dec 2026, so they keep updating when the owner's computer is off): jobs, oil, manufacturing PMI, GDP, Fed, apartments, claims and confidence, then the monthly file.
+          # four times a day on weekdays (about 6, 9, 12 and 3 PM Central, the first run of that hour) and once on weekends. Houston housing and the Excel-only pieces stay on the owner's computer.
+          if ((($nowC.Hour -in 6,9,12,15) -and ($nowC.Minute -lt 30)) -or ($nowC.DayOfWeek -eq 'Saturday') -or ($nowC.DayOfWeek -eq 'Sunday')) { $scripts += 'UPDATE-ECON-BLS.ps1','UPDATE-ECON-WTI.ps1','UPDATE-ECON-ISM.ps1','UPDATE-ECON-GDP.ps1','UPDATE-ECON-FOMC.ps1','UPDATE-ECON-APARTMENT.ps1','UPDATE-ECON-FREE.ps1','UPDATE-ECON-MONTHLY.ps1' }
           if (($nowC.Hour -eq 6) -or ($nowC.DayOfWeek -eq 'Saturday') -or ($nowC.DayOfWeek -eq 'Sunday')) { $scripts += 'UPDATE-ECON-RELEASES.ps1' }
           foreach ($s in $scripts) {
             try {
               if ($s -eq 'UPDATE-ECON-DASHBOARD.ps1') { $o = & powershell -NoProfile -ExecutionPolicy Bypass -File "scripts/$s" -Out $out 2>&1 | Out-String }
               else { $o = & powershell -NoProfile -ExecutionPolicy Bypass -File "scripts/$s" 2>&1 | Out-String }
-              $bad = ($LASTEXITCODE -ne 0) -or ($o -cmatch 'FAILED|Exception|cannot be found')
+              $bad = ($LASTEXITCODE -ne 0) -or ($o -cmatch 'FAILED|Exception|cannot be found'); if ($s -eq 'UPDATE-ECON-MONTHLY.ps1') { $bad = ($o -cmatch 'FAILED') }   # the monthly file always notes that Excel is missing here; only a real FAILED counts
               $status += ($s + ': ' + $(if ($bad) { 'CHECK' } else { 'ok' }))
               if ($bad) { foreach ($ln in ($o -split "`n" | Where-Object { $_ -cmatch 'FAILED|Exception|cannot be found' } | Select-Object -First 6)) { $t2 = $ln.Trim(); $status += ('    ' + $t2.Substring(0, [math]::Min(200, $t2.Length))) } }
               Write-Host "=== $s"; Write-Host $o
@@ -63,7 +66,7 @@ jobs:
             if (-not (Test-Path $p)) { continue }
             $t = [IO.File]::ReadAllText($p)
             $minLen = if ($f -eq 'data.js') { 5000 } else { 200 }
-            if ($t.Length -ge $minLen -and $t.TrimStart().Length -gt 0) { Copy-Item $p $f -Force } else { Write-Host "not copied (incomplete): $f"; $status += ($f + ': not copied') }
+            $oldLen = if (Test-Path $f) { (Get-Item $f).Length } else { 0 }; if ($t.Length -ge $minLen -and $t.TrimStart().Length -gt 0 -and $t.Length -ge ($oldLen * 0.8)) { Copy-Item $p $f -Force } else { Write-Host "not copied (incomplete): $f"; $status += ($f + ': not copied') }
           }
           Set-Content -Path 'actions-status.txt' -Value ($status -join "`n") -Encoding UTF8
           $today = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
