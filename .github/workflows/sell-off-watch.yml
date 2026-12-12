@@ -1,0 +1,68 @@
+name: Sell off watch
+
+# Watches the market on GitHub's own servers every 5 minutes during the trading day, so a sell off reaches the dashboard when it is identified, with the owner's computer off (added 12 Dec 2026).
+# It reads SPY, QQQ and the VIX. When three of four signs agree for the first time that day it refreshes the chart data at once, commits it (the page then updates within about a minute),
+# and ends the run as failed on purpose so GitHub emails the owner. On every other run it changes nothing, so it stays far under GitHub's limit of about 10 site builds an hour.
+# Source copy lives with the owner's scripts. PUBLISH-ECON-SITE.ps1 copies it here, with personal details removed.
+
+on:
+  schedule:
+    # Central time. The script itself only works between 8:30 AM and about 3:05 PM on weekdays.
+    - cron: '*/5 8-15 * * 1-5'
+      timezone: 'America/Chicago'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Look for a sell off and refresh the charts at once when there is one
+        id: look
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          tzutil /s 'Central Standard Time'
+          Remove-Item sell-off-alert.txt -ErrorAction SilentlyContinue
+          & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/SELL-OFF-WATCH.ps1 -Cloud
+          if (Test-Path sell-off-alert.txt) {
+            $msg = (Get-Content sell-off-alert.txt -Raw).Trim(); Remove-Item sell-off-alert.txt -Force
+            Add-Content -Path $env:GITHUB_OUTPUT -Value 'alert=1' -Encoding utf8
+            Add-Content -Path $env:GITHUB_OUTPUT -Value ('msg=' + $msg) -Encoding utf8
+            $out = Join-Path $env:RUNNER_TEMP 'out'; New-Item -ItemType Directory -Force $out | Out-Null
+            if (Test-Path market.js) { Copy-Item market.js $out -Force }
+            $env:ECON_OUT = $out
+            & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/UPDATE-ECON-MARKET.ps1
+            $p = Join-Path $out 'market.js'
+            if ((Test-Path $p) -and ([IO.File]::ReadAllText($p).Length -ge 200)) { Copy-Item $p market.js -Force } else { Write-Host 'market.js not copied (incomplete)' }
+          }
+          Remove-Item sell-off-watch-log.txt -Force -ErrorAction SilentlyContinue
+
+      - name: Commit and push when something changed
+        shell: powershell
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host 'Nothing changed.'; exit 0 }
+          git commit -m ('Sell off ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC')
+          git pull --rebase -X theirs
+          git push
+
+      - name: Sell off alert (this run fails on purpose so GitHub emails the owner)
+        if: steps.look.outputs.alert == '1'
+        shell: powershell
+        run: |
+          Write-Host '${{ steps.look.outputs.msg }}'
+          Write-Host 'The chart data was refreshed and pushed in the step above.'
+          exit 1

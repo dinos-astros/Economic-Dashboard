@@ -15,6 +15,17 @@ if ($env:MARKET_TEST_OUT) { $Out = $env:MARKET_TEST_OUT }
 
 function MA($c, $k, $at) { $s = 0.0; for ($j = $at - $k + 1; $j -le $at; $j++) { $s += $c[$j] }; return [math]::Round($s / $k, 2) }
 
+# the VIX day change, for the fear sign of the sell off count (12 Dec 2026): date -> percent change from the prior close. Today's reading uses the latest price while the market is open.
+$vixChg = @{}
+try {
+  $vr = (Invoke-RestMethod "https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?range=2y&interval=1d" -Headers $h -TimeoutSec 30).chart.result[0]
+  $voff = [int]$vr.meta.gmtoffset; $vcl = $vr.indicators.quote[0].close; $prevc = $null
+  for ($vi = 0; $vi -lt $vr.timestamp.Count; $vi++) {
+    $vd = [DateTimeOffset]::FromUnixTimeSeconds([long]$vr.timestamp[$vi] + $voff).UtcDateTime.ToString("yyyy-MM-dd"); $vc = $vcl[$vi]
+    if ($null -eq $vc -and $vi -eq $vr.timestamp.Count - 1 -and $vr.meta.regularMarketPrice) { $vc = [double]$vr.meta.regularMarketPrice }
+    if ($null -ne $vc) { if ($prevc) { $vixChg[$vd] = [math]::Round(($vc / $prevc - 1) * 100, 2) }; $prevc = $vc }
+  }
+} catch { }
 $result = [ordered]@{}
 $asOf = $null
 try {
@@ -65,7 +76,7 @@ try {
     # a finished session that is still missing from the chart must show up as a failure, not pass silently
     $lastTrade = [DateTimeOffset]::FromUnixTimeSeconds([long]$res.meta.regularMarketTime + $off).UtcDateTime
     if ($lastTrade.ToString("yyyy-MM-dd") -gt $dates[-1] -and ($lastTrade.Date -lt $nowET.Date -or $nowET -ge $doneAt)) { "UPDATE-ECON-MARKET.ps1: FAILED $sym session $($lastTrade.ToString('yyyy-MM-dd')) is finished but the chart ends $($dates[-1])" }
-    $result[$sym] = [ordered]@{ live = [bool]$live; open = [math]::Round($opens[-1], 2); d = $d; o = $o; h = $hh; l = $ll; c = $c; v = $v; m20 = $m20; m50 = $m50; m200 = $m200 }
+    $result[$sym] = [ordered]@{ live = [bool]$live; open = [math]::Round($opens[-1], 2); d = $d; o = $o; h = $hh; l = $ll; c = $c; v = $v; vx = @($d | ForEach-Object { if ($vixChg.ContainsKey($_)) { $vixChg[$_] } else { 0 } }); m20 = $m20; m50 = $m50; m200 = $m200 }
     if (-not $asOf -or $dates[-1] -lt $asOf) { $asOf = $dates[-1] }
   }
 } catch { Add-Content (Join-Path $Out "update-log.txt") ("{0}  MARKET: FAILED {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $_.Exception.Message); "UPDATE-ECON-MARKET.ps1: FAILED " + $_.Exception.Message; exit }
