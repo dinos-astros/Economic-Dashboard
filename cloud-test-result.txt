@@ -1,0 +1,26 @@
+﻿BLS: ok in 34s, manual-readings rows 1114 -> 1114
+    UPDATE-ECON-BLS.ps1: Done. 0 revised, 0 added.
+WTI: ok in 23s, manual-readings rows 1114 -> 1114
+    UPDATE-ECON-WTI.ps1: Done. 0 revised, 0 added, latest month 2026-11 89.38.
+ISM: ok in 23s, manual-readings rows 1114 -> 1114
+    UPDATE-ECON-ISM.ps1: Done. Latest 2026-11 = 55.4 (no change)
+HAR: CHECK in 22s, manual-readings rows 1114 -> 1114
+    UPDATE-ECON-HAR.ps1: FAILED: The remote server returned an error: (403) Forbidden.
+GDP: ok in 22s, manual-readings rows 1114 -> 1114
+    UPDATE-ECON-GDP.ps1: Done. no change
+FOMC: ok in 22s, manual-readings rows 1114 -> 1114
+    UPDATE-ECON-FOMC.ps1: Done. no change
+APARTMENT: ok in 23s, manual-readings rows 1114 -> 1114
+    UPDATE-ECON-APARTMENT.ps1: Done. 0 rows added.
+FREE: ok in 69s, manual-readings rows 1114 -> 1114
+    UPDATE-ECON-FREE.ps1: Done. 0 added, 0 revised.
+MONTHLY: CHECK in 29s, manual-readings rows 1114 -> 1114
+    Done. Series: 10. Vacancy cities: 4. ERCOT: yes. Manual groups: 57. New reading rows: 1. Sources failed: 0.
+    NOTE: Dallas Fed Texas manufacturing :: ok=True stale=True :: Did not answer, so this shows the last saved data. Retrieving the COM class factory for component with CLSID {00000000-0000-0000-0000-000000000000} failed due to the following error: 80040154 Class not registered (Exception from HRESULT: 0x80040154 (REGDB_E_CLASSNOTREG)).
+    NOTE: Permits tx :: ok=True stale=True :: Did not answer, so this shows the last saved data. Retrieving the COM class factory for component with CLSID {00000000-0000-0000-0000-000000000000} failed due to the following error: 80040154 Class not registered (Exception from HRESULT: 0x80040154 (REGDB_E_CLASSNOTREG)).
+    NOTE: Permits dfw :: ok=True stale=True :: Did not answer, so this shows the last saved data. Retrieving the COM class factory for component with CLSID {00000000-0000-0000-0000-000000000000} failed due to the following error: 80040154 Class not registered (Exception from HRESULT: 0x80040154 (REGDB_E_CLASSNOTREG)).
+    NOTE: Permits hou :: ok=True stale=True :: Did not answer, so this shows the last saved data. Retrieving the COM class factory for component with CLSID {00000000-0000-0000-0000-000000000000} failed due to the following error: 80040154 Class not registered (Exception from HRESULT: 0x80040154 (REGDB_E_CLASSNOTREG)).
+    NOTE: Permits aus :: ok=True stale=True :: Did not answer, so this shows the last saved data. Retrieving the COM class factory for component with CLSID {00000000-0000-0000-0000-000000000000} failed due to the following error: 80040154 Class not registered (Exception from HRESULT: 0x80040154 (REGDB_E_CLASSNOTREG)).
+    NOTE: Permits sat :: ok=True stale=True :: Did not answer, so this shows the last saved data. Retrieving the COM class factory for component with CLSID {00000000-0000-0000-0000-000000000000} failed due to the following error: 80040154 Class not registered (Exception from HRESULT: 0x80040154 (REGDB_E_CLASSNOTREG)).
+--- update-log.txt (last 40 lines)
+2026-12-12 14:43:07  HAR: FAILED: The remote server returned an error: (403) Forbidden.
