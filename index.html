@@ -631,8 +631,11 @@
     var dayOf = function (s) { var c = MARKET[s].c, n = c.length; return (c[n - 1] / c[n - 2] - 1) * 100; };
     /* the four signs, counted at the close or on the latest price while the market is open (12 Dec 2026): size, breadth, volume, fear. Three or more is a sell off. Built from Jill's nine days; her rule is her definition of a sell off and these are guidelines. */
     var sellSigns = function () { var S = MARKET.SPY, Q = MARKET.QQQ, n = S.c.length, a = dayOf('SPY'), b = dayOf('QQQ'), vs = 0, vq = 0, i, vxv = (S.vx ? S.vx[n - 1] : 0); for (i = n - 21; i < n - 1; i++) { vs += S.v[i]; vq += Q.v[i]; } vs /= 20; vq /= 20; var sg = { size: a <= -1.0 || b <= -1.5, breadth: a <= -0.75 && b <= -0.75, volume: S.v[n - 1] / vs >= 1.3 || Q.v[n - 1] / vq >= 1.3, fear: vxv >= 10, a: a, b: b, vx: vxv, ps: S.v[n - 1] / vs, pq: Q.v[n - 1] / vq }; sg.n = (sg.size ? 1 : 0) + (sg.breadth ? 1 : 0) + (sg.volume ? 1 : 0) + (sg.fear ? 1 : 0); return sg; };
+    /* the rules in words, shown beside every row of the rules box (12 Dec 2026, Jill: have you actually stated the rules). Bull, bear, range bound, trending and the sell off definition are from her sheet and her words. */
+    var RULETXT = { 'Bull market': 'SPY and QQQ are both above their 50 MA most of the time (16 of the last 30 days), and the 50 MA is angled upward.', 'Bear market': 'Price is below the 200 MA and the 200 MA slopes downward.', 'Range bound': 'When it is not a bull or bear market. Price chops around the 50 MA, and the 50 MA and 200 MA flatten out.', 'Trending up': 'Higher highs and higher lows.', 'Trending down': 'Lower highs and lower lows.', 'Pullback': 'Down 5% or more, but less than 10%, from the recent peak close.', 'Correction': 'Down 10% or more from the recent peak close.', 'Sell off': 'Heavy, broad selling that pushes the market down harder than a normal down day, in a rush and not a slow drift. It is shown when three of the four signs below are met.', 'Sell off: size': 'SPY down 1.0% or more on the day, or QQQ down 1.5% or more.', 'Sell off: breadth': 'SPY and QQQ both down 0.75% or more on the day.', 'Sell off: volume': 'Volume is 1.3 times the 20 day average or more, for SPY or QQQ.', 'Sell off: fear': 'The VIX is up 10% or more on the day.' };
     var pct1 = function (x) { return (x > 0 ? '+' : '') + x.toFixed(1) + '%'; }, pct2 = function (x) { return (x > 0 ? '+' : '') + x.toFixed(2) + '%'; };
-    var xrow = function (name, need, fn) { var a = fn('SPY'), b = fn('QQQ'); return '<tr><td style="white-space:nowrap;font-weight:600">' + name + '</td><td>' + pct1(ddOf('SPY')) + ' from the peak close of ' + hiDate('SPY') + ' (' + need + ')</td><td>' + pct1(ddOf('QQQ')) + ' from the peak close of ' + hiDate('QQQ') + ' (' + need + ')</td><td style="white-space:nowrap">SPY ' + (a ? 'Yes' : 'No') + ', QQQ ' + (b ? 'Yes' : 'No') + '</td></tr>'; };
+    var RB = function (name, a, b, met) { var yn = function (x) { return '<span style="font-weight:700;color:' + (x ? '#1a7f4b' : '#6b7686') + '">' + (x ? 'Yes' : 'No') + '</span>'; }; var ind = /^Sell off: /.test(name) ? 'margin-left:22px;' : ''; var now = (a === b) ? '<div><span style="font-weight:700">Right now:</span> ' + a + '</div>' : '<div><span style="display:inline-block;width:44px;font-weight:700">SPY</span>' + a + '</div><div><span style="display:inline-block;width:44px;font-weight:700">QQQ</span>' + b + '</div>'; return '<div style="' + ind + 'padding:9px 0;border-bottom:1px solid #e1e5eb"><div style="font-size:14px"><b>' + name + '</b>&nbsp;&nbsp;' + (typeof met === 'object' ? 'SPY ' + yn(met[0]) + ' &middot; QQQ ' + yn(met[1]) : 'Met: ' + yn(met)) + '</div><div style="margin:2px 0 5px;color:#000">' + (RULETXT[name] || '') + '</div>' + now + '</div>'; };
+    var xrow = function (name, need, fn) { var a = fn('SPY'), b = fn('QQQ'); return RB(name, pct1(ddOf('SPY')) + ' from the peak close of ' + hiDate('SPY') + ' (' + need + ')', pct1(ddOf('QQQ')) + ' from the peak close of ' + hiDate('QQQ') + ' (' + need + ')', [a, b]); };
     var dayCall = function (t) {
       var r = {};
       ['SPY', 'QQQ'].forEach(function (s) {
@@ -641,10 +644,10 @@
         r[s] = { up: up, c50: rgn(f.m50), c200: rgn(f.m200), hi: rgn(f.h), lo: rgn(f.l), p50: (f.c[t] / f.m50[t] - 1) * 100, p200: (f.c[t] / f.m200[t] - 1) * 100 };
       });
       var bothF = function (fn) { return fn(r.SPY) && fn(r.QQQ); };
-      var bull = bothF(function (x) { return x.up >= 21 && x.c50 > 0; }), bear = bothF(function (x) { return x.p200 < 0 && x.c200 < 0; });
+      var bull = bothF(function (x) { return x.up >= 16 && x.c50 > 0; }), bear = bothF(function (x) { return x.p200 < 0 && x.c200 < 0; });
       var tup = bothF(function (x) { return x.hi > 0 && x.lo > 0; }), tdn = bothF(function (x) { return x.hi < 0 && x.lo < 0; });
       var rng = bothF(function (x) { return Math.abs(x.p50) <= 2 && Math.abs(x.c50) <= 2 && Math.abs(x.c200) <= 2; });   /* her Range bound (12 Nov 2026): price within 2% of the 50 MA, and the 50 MA and 200 MA flat, within 2% over the 30 days */
-      return { market: bull ? 'Bull' : (bear ? 'Bear' : (rng ? 'Range bound' : 'None')), trend: tup ? 'Trending up' : (tdn ? 'Trending down' : '') };
+      return { market: bull ? 'Bull' : (bear ? 'Bear' : 'Range bound'), trend: tup ? 'Trending up' : (tdn ? 'Trending down' : '') };
     };
     /* the trend the way a trading chart shows it (her chart, 12 Nov 2026): a line drawn along the swing highs and a line along the swing lows. A swing high is a day whose high is the highest of the 3 days either side, a swing low the lowest. Each line is the best straight line through its swing points; both rising = trending up, both falling = trending down, and if they disagree the average direction of the two decides. */
     var trendFor = function (s) {
@@ -708,13 +711,13 @@
       mk[s] = { up: up, c50: ch(m.m50), c200: ch(m.m200), hi: ch(m.h), lo: ch(m.l), p50: (m.c[n - 1] / m.m50[n - 1] - 1) * 100, p200: (m.c[n - 1] / m.m200[n - 1] - 1) * 100 };
     });
     var both = function (f) { return f(mk.SPY) && f(mk.QQQ); };
-    var isBull = both(function (x) { return x.up >= 21 && x.c50 > 0; }), isBear = both(function (x) { return x.p200 < 0 && x.c200 < 0; }); var isRange = !isBull && !isBear && both(function (x) { return Math.abs(x.p50) <= 2 && Math.abs(x.c50) <= 2 && Math.abs(x.c200) <= 2; });
+    var isBull = both(function (x) { return x.up >= 16 && x.c50 > 0; }), isBear = both(function (x) { return x.p200 < 0 && x.c200 < 0; }); var isRange = !isBull && !isBear;
     /* trend, her definition (12 Nov 2026): trending up = higher highs and lows, trending down = lower highs and lows, read from the line through the 30 highs and the line through the 30 lows */
     var trS = trendFor('SPY'), trQ = trendFor('QQQ'), isUp = trS.dir === 'Trending up' && trQ.dir === 'Trending up', isDown = trS.dir === 'Trending down' && trQ.dir === 'Trending down', trDesc = function (x) { return (x.hi ? (x.hi.b > 0 ? 'Highs line rising' : 'Highs line falling') : 'Highs line n/a') + ', ' + (x.lo ? (x.lo.b > 0 ? 'lows line rising' : 'lows line falling') : 'lows line n/a'); };
-    var callTxt = isBull ? 'Bull market' : (isBear ? 'Bear market' : (isRange ? 'Range bound' : 'No call'));
+    var callTxt = isBull ? 'Bull market' : (isBear ? 'Bear market' : 'Range bound');
     var trendTxt = trS.dir === trQ.dir ? trS.dir : ('SPY ' + trS.dir.toLowerCase() + ', QQQ ' + trQ.dir.toLowerCase());
-    var mrow = function (name, a, b, met) { return '<tr><td style="white-space:nowrap;font-weight:600">' + name + '</td><td>' + a + '</td><td>' + b + '</td><td style="white-space:nowrap">' + (met ? 'Yes' : 'No') + '</td></tr>'; };
-    var callTable = '<details style="margin-top:14px;width:fit-content;max-width:100%;overflow-x:auto"><summary>Market and trend rules</summary><table style="white-space:nowrap"><tr><th>Rule</th><th>SPY</th><th>QQQ</th><th>Met</th></tr>' +
+    var mrow = function (name, a, b, met) { return RB(name, a, b, met); };
+    var callTable = '<details style="margin-top:14px;max-width:920px"><summary>Market and trend rules</summary><div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 16px;font-size:13px;line-height:1.4">' +
       mrow('Bull market', 'Above the 50 MA on ' + mk.SPY.up + ' of 30 days; 50 MA ' + pc(mk.SPY.c50) + ' over the 30 days', 'Above the 50 MA on ' + mk.QQQ.up + ' of 30 days; 50 MA ' + pc(mk.QQQ.c50) + ' over the 30 days', isBull) +
       mrow('Bear market', 'Price ' + pc(mk.SPY.p200) + ' from the 200 MA; 200 MA ' + pc(mk.SPY.c200) + ' over the 30 days', 'Price ' + pc(mk.QQQ.p200) + ' from the 200 MA; 200 MA ' + pc(mk.QQQ.c200) + ' over the 30 days', isBear) +
       mrow('Range bound', 'Price ' + pc(mk.SPY.p50) + ' from the 50 MA (needs within 2%); 50 MA ' + pc(mk.SPY.c50) + ' and 200 MA ' + pc(mk.SPY.c200) + ' over the 30 days (needs flat, within 2%)', 'Price ' + pc(mk.QQQ.p50) + ' from the 50 MA (needs within 2%); 50 MA ' + pc(mk.QQQ.c50) + ' and 200 MA ' + pc(mk.QQQ.c200) + ' over the 30 days (needs flat, within 2%)', isRange) +
@@ -722,12 +725,12 @@
       mrow('Trending down', trDesc(trS), trDesc(trQ), isDown) +
       xrow('Pullback', 'needs -5% to under -10%', function (s) { var d = ddOf(s); return d <= -5 && d > -10; }) +
       xrow('Correction', 'needs -10% or worse', function (s) { return ddOf(s) <= -10; }) +
-      mrow('Sell off: size', 'SPY ' + pct2(sellSigns().a) + ' on the day (needs -1.0% or worse)', 'QQQ ' + pct2(sellSigns().b) + ' on the day (needs -1.5% or worse)', sellSigns().size) +
-      mrow('Sell off: breadth', 'SPY ' + pct2(sellSigns().a) + ' (both must be -0.75% or worse)', 'QQQ ' + pct2(sellSigns().b) + ' (both must be -0.75% or worse)', sellSigns().breadth) +
-      mrow('Sell off: volume', 'SPY ' + sellSigns().ps.toFixed(2) + ' times the 20 day average (needs 1.3 times)', 'QQQ ' + sellSigns().pq.toFixed(2) + ' times the 20 day average (needs 1.3 times)', sellSigns().volume) +
-      mrow('Sell off: fear', 'VIX ' + pct1(sellSigns().vx) + ' on the day (needs +10%)', 'VIX ' + pct1(sellSigns().vx) + ' on the day (needs +10%)', sellSigns().fear) +
       mrow('Sell off', sellSigns().n + ' of 4 signs (needs 3)', sellSigns().n + ' of 4 signs (needs 3)', sellSigns().n >= 3) +
-      '</table></details>';
+      mrow('Sell off: size', pct2(sellSigns().a) + ' on the day (needs -1.0% or worse)', pct2(sellSigns().b) + ' on the day (needs -1.5% or worse)', sellSigns().size) +
+      mrow('Sell off: breadth', pct2(sellSigns().a) + ' (both must be -0.75% or worse)', pct2(sellSigns().b) + ' (both must be -0.75% or worse)', sellSigns().breadth) +
+      mrow('Sell off: volume', sellSigns().ps.toFixed(2) + ' times the 20 day average (needs 1.3 times)', sellSigns().pq.toFixed(2) + ' times the 20 day average (needs 1.3 times)', sellSigns().volume) +
+      mrow('Sell off: fear', 'VIX ' + pct1(sellSigns().vx) + ' on the day (needs +10%)', 'VIX ' + pct1(sellSigns().vx) + ' on the day (needs +10%)', sellSigns().fear) +
+      '</div></details>';
     html += '<div class="grid charts" style="grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr))">' + marketCard('SPY') + marketCard('QQQ') + '</div>';
     html += callTable;
     var MRULES = [
