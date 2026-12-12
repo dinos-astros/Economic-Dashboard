@@ -65,7 +65,7 @@ jobs:
             $p = Join-Path $out $f
             if (-not (Test-Path $p)) { continue }
             $t = [IO.File]::ReadAllText($p)
-            $minLen = if ($f -eq 'data.js') { 5000 } else { 200 }
+            $minLen = if ($f -eq 'data.js') { 5000 } elseif ($f -eq 'bls-last.txt') { 1 } else { 200 }
             $oldLen = if (Test-Path $f) { (Get-Item $f).Length } else { 0 }; if ($t.Length -ge $minLen -and $t.TrimStart().Length -gt 0 -and $t.Length -ge ($oldLen * 0.8)) { Copy-Item $p $f -Force } else { Write-Host "not copied (incomplete): $f"; $status += ($f + ': not copied') }
           }
           Set-Content -Path 'actions-status.txt' -Value ($status -join "`n") -Encoding UTF8
