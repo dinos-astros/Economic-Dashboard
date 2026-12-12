@@ -1,0 +1,50 @@
+name: Cloud readiness test
+
+# One-off test (12 Dec 2026): runs the data scripts that so far only run on the owner's computer, on GitHub's servers,
+# against a copy of the data. It changes nothing on the live site and only writes cloud-test-result.txt.
+on:
+  push:
+    paths:
+      - '.github/cloud-test-trigger.txt'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run each script
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          tzutil /s 'Central Standard Time'
+          $out = Join-Path $env:RUNNER_TEMP 'out'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item 'cloud-test/seed/*' $out -Force
+          foreach ($f in 'data.js','market.js') { if (Test-Path $f) { Copy-Item $f $out -Force } }
+          $env:ECON_OUT = $out
+          $res = @()
+          foreach ($s in 'BLS','WTI','ISM','HAR','GDP','FOMC','APARTMENT','FREE','MONTHLY') {
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            $before = (Get-Content (Join-Path $out 'manual-readings.csv')).Count
+            try { $o = & powershell -NoProfile -ExecutionPolicy Bypass -File "scripts/UPDATE-ECON-$s.ps1" 2>&1 | Out-String } catch { $o = "EXCEPTION: $_" }
+            $after = (Get-Content (Join-Path $out 'manual-readings.csv')).Count
+            $bad = ($LASTEXITCODE -ne 0) -or ($o -cmatch 'FAILED|Exception|cannot be found')
+            $res += ("{0}: {1} in {2}s, manual-readings rows {3} -> {4}" -f $s, $(if ($bad) { 'CHECK' } else { 'ok' }), [int]$sw.Elapsed.TotalSeconds, $before, $after)
+            $log = Join-Path $out 'update-log.txt'
+            foreach ($ln in (($o -split "`n") | Where-Object { $_.Trim() } | Select-Object -First 8)) { $res += ('    ' + $ln.Trim()) }
+          }
+          if (Test-Path (Join-Path $out 'update-log.txt')) { $res += '--- update-log.txt (last 40 lines)'; $res += (Get-Content (Join-Path $out 'update-log.txt') | Select-Object -Last 40) }
+          Set-Content -Path 'cloud-test-result.txt' -Value ($res -join "`n") -Encoding UTF8
+      - name: Save the result
+        shell: powershell
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add cloud-test-result.txt
+          git commit -m 'Cloud readiness test result'
+          git pull --rebase -X theirs
+          git push
