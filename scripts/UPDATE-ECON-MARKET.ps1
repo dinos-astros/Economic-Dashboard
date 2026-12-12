@@ -9,6 +9,9 @@ $h = @{ 'User-Agent' = 'Mozilla/5.0' }
 $show = 92   # 63 trading days (3 months, what the charts draw) plus 29 earlier days, so the 30-day bull, trend and range checks can be made for the first day drawn (the owner, 12 Nov 2026)
 $et = [TimeZoneInfo]::FindSystemTimeZoneById("Eastern Standard Time")
 $nowET = [TimeZoneInfo]::ConvertTime((Get-Date), $et)
+# test hooks only (never set in the scheduled runs): a pretend Eastern time and a different output folder
+if ($env:MARKET_TEST_NOW) { $nowET = [datetime]::Parse($env:MARKET_TEST_NOW) }
+if ($env:MARKET_TEST_OUT) { $Out = $env:MARKET_TEST_OUT }
 
 function MA($c, $k, $at) { $s = 0.0; for ($j = $at - $k + 1; $j -le $at; $j++) { $s += $c[$j] }; return [math]::Round($s / $k, 2) }
 
@@ -23,6 +26,8 @@ try {
     $endET = $nowET.Date.AddHours(16)
     if ($res.meta.currentTradingPeriod.regular.end) { $e1 = [DateTimeOffset]::FromUnixTimeSeconds([long]$res.meta.currentTradingPeriod.regular.end + $off).UtcDateTime; if ($e1.Date -eq $nowET.Date) { $endET = $e1 } }
     $doneAt = $endET.AddMinutes(10)
+    # while the market is open the chart shows today's candle as it forms (the owner, 12 Dec 2026): open, high, low, volume so far and the latest price as the close. From 9:32 AM Eastern until the session ends on a weekday.
+    $inSession = ($nowET.DayOfWeek -ne 'Saturday' -and $nowET.DayOfWeek -ne 'Sunday' -and $nowET -ge $nowET.Date.AddHours(9).AddMinutes(32) -and $nowET -lt $endET)
     $dates = @(); $closes = @(); $opens = @(); $highs = @(); $lows = @(); $vols = @()
     $q = $res.indicators.quote[0]
     for ($i = 0; $i -lt $res.timestamp.Count; $i++) {
@@ -33,6 +38,11 @@ try {
         $bd = [DateTimeOffset]::FromUnixTimeSeconds([long]$res.timestamp[$i] + $off).UtcDateTime
         if ($mt.Date -eq $bd.Date -and $mt.TimeOfDay -ge $(if ($mt.Date -eq $nowET.Date) { $endET.TimeOfDay } else { [TimeSpan]::FromHours(13) })) { $cl = [double]$res.meta.regularMarketPrice }
       }
+      # open session: the last bar is today's and still forming, so its close is the latest price
+      if ($null -eq $cl -and $inSession -and $i -eq $res.timestamp.Count - 1 -and $null -ne $q.open[$i] -and $res.meta.regularMarketPrice) {
+        $bd2 = [DateTimeOffset]::FromUnixTimeSeconds([long]$res.timestamp[$i] + $off).UtcDateTime
+        if ($bd2.Date -eq $nowET.Date) { $cl = [double]$res.meta.regularMarketPrice }
+      }
       if ($null -eq $cl) { continue }
       $dates += ([DateTimeOffset]::FromUnixTimeSeconds([long]$res.timestamp[$i] + $off).UtcDateTime.ToString("yyyy-MM-dd"))
       $closes += [double]$cl
@@ -41,9 +51,10 @@ try {
       $lo = $q.low[$i]; if ($null -eq $lo) { $lo = [math]::Min($op, $cl) }; $lows += [double]$lo
       $vo = $q.volume[$i]; if ($null -eq $vo) { $vo = 0 }; $vols += [double]$vo
     }
-    # drop today's candle until the day is finished
+    # before the open and in the ten minutes after the bell today's candle is dropped; while the market is open it is kept and drawn as it forms
     $todayET = $nowET.ToString("yyyy-MM-dd")
-    if ($dates[-1] -eq $todayET -and $nowET -lt $doneAt) { $k = $dates.Count - 2; $dates = $dates[0..$k]; $closes = $closes[0..$k]; $opens = $opens[0..$k]; $highs = $highs[0..$k]; $lows = $lows[0..$k]; $vols = $vols[0..$k] }
+    $live = ($inSession -and $dates[-1] -eq $todayET)
+    if ($dates[-1] -eq $todayET -and $nowET -lt $doneAt -and -not $inSession) { $k = $dates.Count - 2; $dates = $dates[0..$k]; $closes = $closes[0..$k]; $opens = $opens[0..$k]; $highs = $highs[0..$k]; $lows = $lows[0..$k]; $vols = $vols[0..$k] }
     $n = $closes.Count
     if ($n -lt 220) { throw "not enough history for $sym" }
     $d = @(); $o = @(); $hh = @(); $ll = @(); $c = @(); $v = @(); $m20 = @(); $m50 = @(); $m200 = @()
@@ -54,7 +65,7 @@ try {
     # a finished session that is still missing from the chart must show up as a failure, not pass silently
     $lastTrade = [DateTimeOffset]::FromUnixTimeSeconds([long]$res.meta.regularMarketTime + $off).UtcDateTime
     if ($lastTrade.ToString("yyyy-MM-dd") -gt $dates[-1] -and ($lastTrade.Date -lt $nowET.Date -or $nowET -ge $doneAt)) { "UPDATE-ECON-MARKET.ps1: FAILED $sym session $($lastTrade.ToString('yyyy-MM-dd')) is finished but the chart ends $($dates[-1])" }
-    $result[$sym] = [ordered]@{ open = [math]::Round($opens[-1], 2); d = $d; o = $o; h = $hh; l = $ll; c = $c; v = $v; m20 = $m20; m50 = $m50; m200 = $m200 }
+    $result[$sym] = [ordered]@{ live = [bool]$live; open = [math]::Round($opens[-1], 2); d = $d; o = $o; h = $hh; l = $ll; c = $c; v = $v; m20 = $m20; m50 = $m50; m200 = $m200 }
     if (-not $asOf -or $dates[-1] -lt $asOf) { $asOf = $dates[-1] }
   }
 } catch { Add-Content (Join-Path $Out "update-log.txt") ("{0}  MARKET: FAILED {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $_.Exception.Message); "UPDATE-ECON-MARKET.ps1: FAILED " + $_.Exception.Message; exit }
@@ -65,6 +76,7 @@ $file = Join-Path $Out "market.js"
 $old = $null; if (Test-Path $file) { $old = [IO.File]::ReadAllText($file) }
 # never replace a newer day with an older one: when Yahoo drops a finished close, keep the last good chart and say FAILED (27 Nov 2026)
 $oldAsOf = if ($old) { [regex]::Match($old, '"asOf":"(\d{4}-\d{2}-\d{2})"').Groups[1].Value } else { '' }
+if ($oldAsOf -and $oldAsOf -gt $asOf -and $old -match '"live":true' -and $nowET -lt $doneAt) { "UPDATE-ECON-MARKET.ps1: kept today's live candle until the close settles (ten minutes after the bell)"; exit }
 if ($oldAsOf -and $oldAsOf -gt $asOf) { Add-Content (Join-Path $Out "update-log.txt") ("{0}  MARKET: FAILED source ends {1}, kept the chart ending {2}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $asOf, $oldAsOf); "UPDATE-ECON-MARKET.ps1: FAILED source ends $asOf, kept the chart ending $oldAsOf"; exit }
 if ($old -cne $text) {
   [IO.File]::WriteAllText($file, $text, (New-Object Text.UTF8Encoding($false)))
