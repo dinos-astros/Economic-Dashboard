@@ -6,11 +6,11 @@
   :root { --bg: #dcecfa; --card: #ffffff; --line: #e1e5eb; --text: #1c2430; --muted: #6b7686; --bar: #1a3a7a; --accent: #d9822b; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; font-size: 15px; line-height: 1.4; }
-  header { padding: 22px 1in 6px; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  h1 { margin: 0; font-size: 26px; font-weight: 650; }
-  nav.pages { padding: 14px 1in 0; display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
-  nav.pages a { color: #14285a; text-decoration: none; background: #fff; border: 1px solid #e1e5eb; border-radius: 8px; padding: 6px 14px; }
-  nav.pages a.on { background: #1a3a7a; color: #fff; border-color: #1a3a7a; }
+  header { padding: 22px 1in 6px; text-align: center; }
+  h1 { margin: 0 0 14px; font-size: 30px; font-weight: 650; color: #14285a; }
+  nav.pages { padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; justify-content: center; border-bottom: 1px solid #b9cfe6; }
+  nav.pages a { color: #14285a; font-weight: 700; text-decoration: none; background: rgba(255,255,255,.55); border: 1px solid #b9cfe6; border-bottom: 1px solid #b9cfe6; border-radius: 10px 10px 0 0; padding: 9px 22px; margin-bottom: -1px; }
+  nav.pages a.on { background: #fff; border-bottom-color: #fff; }
   main { padding: 0 1in 40px; }
   h2 { font-size: 17px; margin: 30px 0 8px; font-weight: 650; }
   .grid4 { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -38,8 +38,8 @@
 <script>(function () { var D = 1700; function fit() { var w = document.documentElement.clientWidth || window.innerWidth; var z = w / D; if (z > 2) z = 2; document.documentElement.style.zoom = z; } fit(); window.addEventListener('resize', fit); })();</script>
 </head>
 <body>
-<nav class="pages"><a id="mainlink" href="./">Economic Dashboard Main</a><a class="on" href="gold.html">Gold</a><a href="shorts.html">Shorts</a></nav>
-<header><h1>Gold Price Factors</h1></header>
+<header><h1>Gold Price Factors</h1>
+<nav class="pages"><a id="mainlink" href="./">Economic Dashboard Main</a><a class="on" href="gold.html">Gold</a><a href="shorts.html">Shorts</a></nav></header>
 <main>
 <h2>Individual factors</h2>
 <div class="grid4" id="g1"></div>
