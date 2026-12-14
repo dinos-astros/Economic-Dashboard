@@ -15,9 +15,12 @@ $shows = @(
   @{ show = "The Real Eisman Playbook (Steve Eisman)"; what = "Latest episode"; channel = "UCzQ2FFVe7m8yIgzXMZtlSjg"; page = "https://www.youtube.com/@RealEismanPlaybook/videos"; match = "The Weekly Wrap" },
   @{ show = "ARC Energy Research Institute podcast"; what = "Latest episode"; rss = "https://www.arcenergyinstitute.com/section/podcasts/feed/"; page = "https://www.arcenergyinstitute.com/section/podcasts/" },
   @{ show = "The Investor's Podcast (We Study Billionaires)"; what = "Latest episode"; rss = "https://feeds.megaphone.fm/PPLLC8974708240"; page = "https://podcasts.apple.com/us/podcast/the-investors-podcast-we-study-billionaires-the/id928933489" },
-  @{ show = "Schwab Coaching"; what = "Latest episode"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts" }
+  @{ show = "Schwab Coaching"; what = "Latest episode"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts" },
+  @{ show = "Schwab: Trading a Smaller Account"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trading a Smaller Account\s*$" },
+  @{ show = "Schwab: Trader Talk in Today's Market"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trader Talk in Today.s Market" }
 )
 
+function Invoke-WebRequest { param([string]$Uri, [switch]$UseBasicParsing, $Headers, [int]$TimeoutSec = 30) $e = $null; for ($t = 1; $t -le 4; $t++) { try { return (Microsoft.PowerShell.Utility\Invoke-WebRequest -Uri $Uri -UseBasicParsing -Headers $Headers -TimeoutSec $TimeoutSec) } catch { $e = $_; Start-Sleep -Seconds (3 * $t) } }; throw $e }   # 14 Dec 2026: retry 4 times, the owner wants ongoing failures minimized
 $items = @(); $failed = 0
 foreach ($s in $shows) {
   try {
@@ -73,4 +76,4 @@ if ($final.Count -gt 0) {
   [IO.File]::WriteAllText((Join-Path $Out "listening.js"), "window.LISTEN = " + $json + ";", (New-Object Text.UTF8Encoding($false)))
 }
 "UPDATE-ECON-LISTENING.ps1: Done. Shows found now: $($items.Count) of $($shows.Count). Rows kept on the page: $($final.Count). Failed: $failed."
-if ($failed -gt 0) { "UPDATE-ECON-LISTENING.ps1: FAILED to read $failed of $($shows.Count) shows" }
+if ($failed -gt 0) { $missed = @($shows | Where-Object { $n = $_.show; -not ($items | Where-Object { $_.show -eq $n }) } | ForEach-Object { $_.show }); "UPDATE-ECON-LISTENING.ps1: FAILED to read $failed of $($shows.Count) shows (kept the reading): " + ($missed -join "; ") }
