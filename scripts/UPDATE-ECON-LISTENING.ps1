@@ -15,9 +15,8 @@ $shows = @(
   @{ show = "The Real Eisman Playbook (Steve Eisman)"; what = "Latest episode"; channel = "UCzQ2FFVe7m8yIgzXMZtlSjg"; page = "https://www.youtube.com/@RealEismanPlaybook/videos"; match = "The Weekly Wrap" },
   @{ show = "ARC Energy Research Institute podcast"; what = "Latest episode"; rss = "https://www.arcenergyinstitute.com/section/podcasts/feed/"; page = "https://www.arcenergyinstitute.com/section/podcasts/" },
   @{ show = "The Investor's Podcast (We Study Billionaires)"; what = "Latest episode"; rss = "https://feeds.megaphone.fm/PPLLC8974708240"; page = "https://podcasts.apple.com/us/podcast/the-investors-podcast-we-study-billionaires-the/id928933489" },
-  @{ show = "Schwab Coaching"; what = "Latest episode"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts" },
-  @{ show = "Schwab: Trading a Smaller Account"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trading a Smaller Account\s*$" },
-  @{ show = "Schwab: Trader Talk in Today's Market"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trader Talk in Today.s Market" }
+  @{ show = "Schwab: Trading a Smaller Account"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trading a Smaller Account"; dropnames = $true; newest = $true },
+  @{ show = "Schwab: Trader Talk in Today's Market"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trader Talk in Today.s Market"; dropnames = $true; newest = $true }   # 15 Dec 2026, the owner: only these two Schwab classes on the page, the coach's name stays out of the title, no Schwab Coaching row
 )
 
 function Invoke-WebRequest { param([string]$Uri, [switch]$UseBasicParsing, $Headers, [int]$TimeoutSec = 30) $e = $null; for ($t = 1; $t -le 4; $t++) { try { return (Microsoft.PowerShell.Utility\Invoke-WebRequest -Uri $Uri -UseBasicParsing -Headers $Headers -TimeoutSec $TimeoutSec) } catch { $e = $_; Start-Sleep -Seconds (3 * $t) } }; throw $e }   # 14 Dec 2026: retry 4 times, the owner wants ongoing failures minimized
@@ -40,12 +39,13 @@ foreach ($s in $shows) {
       $url = $e.link.href
       if ($url -match '/shorts/') { continue }
       if ($s.match -and ($e.title -notmatch $s.match)) { continue }
+      if ($s.newest) { if (-not $pick -or [DateTimeOffset]::Parse($e.published) -gt [DateTimeOffset]::Parse($pick.published)) { $pick = $e }; continue }
       $pick = $e; break
     }
     if ($pick) {
       $utc = [DateTimeOffset]::Parse($pick.published).UtcDateTime
       $ct = [TimeZoneInfo]::ConvertTimeFromUtc($utc, $tz)
-      $items += [ordered]@{ show = $s.show; what = $s.what; title = [string]$pick.title; url = [string]$pick.link.href; page = $s.page; published = $utc.ToString("yyyy-MM-ddTHH:mm:ssZ"); central = $ct.ToString("yyyy-MM-dd HH:mm") }
+      $items += [ordered]@{ show = $s.show; what = $s.what; title = $(if ($s.dropnames) { [string]($pick.title -replace '^(.*?)\s*\|\s*[A-Z][A-Za-z.]+ [A-Z][A-Za-z.]+( & [A-Z][A-Za-z.]+ [A-Z][A-Za-z.]+)*\s*\|\s*', '$1 | ') } else { [string]$pick.title }); url = [string]$pick.link.href; page = $s.page; published = $utc.ToString("yyyy-MM-ddTHH:mm:ssZ"); central = $ct.ToString("yyyy-MM-dd HH:mm") }
     } else { $failed++ }
   } catch { $failed++ }
 }
@@ -67,7 +67,7 @@ foreach ($s in $shows) {
   if ($n) { $final += $n }
   elseif ($prev.ContainsKey($name)) {
     $o = $prev[$name]
-    $final += [ordered]@{ show = [string]$o.show; what = [string]$o.what; title = [string]$o.title; url = [string]$o.url; page = [string]$o.page; published = [string]$o.published; central = [string]$o.central }
+    $final += [ordered]@{ show = [string]$o.show; what = [string]$o.what; title = $(if ($s.dropnames) { [string]([string]$o.title -replace '^(.*?)\s*\|\s*[A-Z][A-Za-z.]+ [A-Z][A-Za-z.]+( & [A-Z][A-Za-z.]+ [A-Z][A-Za-z.]+)*\s*\|\s*', '$1 | ') } else { [string]$o.title }); url = [string]$o.url; page = [string]$o.page; published = [string]$o.published; central = [string]$o.central }
   }
 }
 
