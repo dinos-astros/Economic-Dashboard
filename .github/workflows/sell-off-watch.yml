@@ -1,53 +1,80 @@
 name: Sell off watch
 
-# Watches the market on GitHub's own servers every 5 minutes during the trading day, so a sell off reaches the dashboard when it is identified, with the owner's computer off (added 12 Dec 2026).
-# It reads SPY, QQQ and the VIX. When three of four signs agree for the first time that day it refreshes the chart data at once, commits it (the page then updates within about a minute),
-# and ends the run as failed on purpose so GitHub emails the owner. On every other run it changes nothing, so it stays far under GitHub's limit of about 10 site builds an hour.
+# Watches the market on GitHub's own servers, so a sell off is caught with the owner's computer off or asleep (added 12 Dec 2026; rebuilt 15 Dec 2026).
+# 15 Dec 2026: the old version started a run every 5 minutes and GitHub started only one in three days, so it missed the opening sell off.
+# This version starts once (with backup starts, in Central time like the other jobs) and then loops inside the job, checking every 5 minutes.
+# GitHub stops a job after 6 hours, so one job covers about 5 hours 45 minutes and a 2:00 PM start covers the rest of the day.
+# It reads SPY, QQQ and the VIX. On the first alert of the day it refreshes the chart data, commits it, and ends the run as failed on purpose so GitHub emails the owner.
+# At the end of every run it commits the day's log as sell-off-day-log.txt, so the owner's assistant can read each morning what ran and what it saw.
 # Source copy lives with the owner's scripts. PUBLISH-ECON-SITE.ps1 copies it here, with personal details removed.
 
 on:
   schedule:
-    # Central time. The script itself only works between 8:30 AM and about 3:05 PM on weekdays.
-    - cron: '*/5 8-15 * * 1-5'
+    - cron: '15 8 * * 1-5'
       timezone: 'America/Chicago'
+    - cron: '35 8 * * 1-5'
+      timezone: 'America/Chicago'
+    - cron: '5 9 * * 1-5'
+      timezone: 'America/Chicago'
+    - cron: '0 14 * * 1-5'
+      timezone: 'America/Chicago'
+  push:
+    paths:
+      - '.github/workflows/sell-off-watch.yml'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: update-data
+  group: sell-off-loop
   cancel-in-progress: false
 
 jobs:
   watch:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
 
-      - name: Look for a sell off and refresh the charts at once when there is one
+      - name: Look for a sell off every 5 minutes until the close
         id: look
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          tzutil /s 'Central Standard Time'
-          Remove-Item sell-off-alert.txt -ErrorAction SilentlyContinue
-          & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/SELL-OFF-WATCH.ps1 -Cloud
-          if (Test-Path sell-off-alert.txt) {
-            $msg = (Get-Content sell-off-alert.txt -Raw).Trim(); Remove-Item sell-off-alert.txt -Force
-            Add-Content -Path $env:GITHUB_OUTPUT -Value 'alert=1' -Encoding utf8
-            Add-Content -Path $env:GITHUB_OUTPUT -Value ('msg=' + $msg) -Encoding utf8
-            $out = Join-Path $env:RUNNER_TEMP 'out'; New-Item -ItemType Directory -Force $out | Out-Null
-            if (Test-Path market.js) { Copy-Item market.js $out -Force }
-            $env:ECON_OUT = $out
-            & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/UPDATE-ECON-MARKET.ps1
-            $p = Join-Path $out 'market.js'
-            if ((Test-Path $p) -and ([IO.File]::ReadAllText($p).Length -ge 200)) { Copy-Item $p market.js -Force } else { Write-Host 'market.js not copied (incomplete)' }
+          $cen = [TimeZoneInfo]::FindSystemTimeZoneById('Central Standard Time')
+          function CT { [TimeZoneInfo]::ConvertTime((Get-Date), $cen) }
+          $startedAt = Get-Date
+          $dow = (CT).DayOfWeek
+          if ($dow -in 'Saturday', 'Sunday') { Write-Host 'Weekend.'; exit 0 }
+          "{0} CT  watcher started (event {1})" -f (CT).ToString('yyyy-MM-dd HH:mm'), '${{ github.event_name }}' | Add-Content sell-off-watch-log.txt
+          while ($true) {
+            $now = CT
+            if ($now.TimeOfDay -gt [TimeSpan]::FromMinutes(15 * 60 + 6)) { break }
+            if (((Get-Date) - $startedAt).TotalMinutes -gt 342) { break }
+            if ($now.TimeOfDay -ge [TimeSpan]::FromMinutes(8 * 60 + 29)) {
+              Remove-Item sell-off-alert.txt -ErrorAction SilentlyContinue
+              & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/SELL-OFF-WATCH.ps1 -Cloud
+              if (Test-Path sell-off-alert.txt) {
+                $msg = (Get-Content sell-off-alert.txt -Raw).Trim(); Remove-Item sell-off-alert.txt -Force
+                Add-Content -Path $env:GITHUB_OUTPUT -Value 'alert=1' -Encoding utf8
+                Add-Content -Path $env:GITHUB_OUTPUT -Value ('msg=' + $msg) -Encoding utf8
+                $out = Join-Path $env:RUNNER_TEMP 'out'; New-Item -ItemType Directory -Force $out | Out-Null
+                if (Test-Path market.js) { Copy-Item market.js $out -Force }
+                $env:ECON_OUT = $out
+                & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/UPDATE-ECON-MARKET.ps1
+                $p = Join-Path $out 'market.js'
+                if ((Test-Path $p) -and ([IO.File]::ReadAllText($p).Length -ge 200)) { Copy-Item $p market.js -Force } else { Write-Host 'market.js not copied (incomplete)' }
+                break
+              }
+            }
+            Start-Sleep -Seconds 300
           }
-          Remove-Item sell-off-watch-log.txt -Force -ErrorAction SilentlyContinue
+          "{0} CT  watcher ended" -f (CT).ToString('yyyy-MM-dd HH:mm') | Add-Content sell-off-watch-log.txt
+          if (Test-Path sell-off-watch-log.txt) { Move-Item sell-off-watch-log.txt sell-off-day-log.txt -Force }
 
       - name: Commit and push when something changed
+        if: always()
         shell: powershell
         run: |
           git config user.name 'github-actions[bot]'

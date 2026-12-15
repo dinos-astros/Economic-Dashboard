@@ -6,6 +6,8 @@
 #   2 Breadth: SPY and QQQ both down 0.75% or more
 #   3 Volume: either one trading at 1.3 times or more its usual pace for this time of day (the average of the prior five sessions)
 #   4 Fear: the VIX up 10% or more from the prior close
+#   5 Leg (added 15 Dec 2026): SPY and QQQ both down 0.75% or more from the day OPEN. A gap up hides a morning sell off when only the prior close is used.
+# An alert needs three signs, or the leg together with volume (broad, heavy, in a rush: her definition).
 # These four are guidelines for the alert, not her rule and not cutoffs for the answer. the owner's rule is the definition above.
 # It only watches. It never places or changes a trade. Switch: -Replay yyyy-MM-dd prints what it would have said bar by bar for that day, with no pop-up.
 param([string]$Replay = "", [switch]$NoToast, [switch]$Cloud, [string]$AsOf = "")
@@ -24,7 +26,7 @@ function Get-Bars($sym) {
   for ($i = 0; $i -lt $x.timestamp.Count; $i++) {
     if ($null -eq $q.close[$i]) { continue }
     $c = [TimeZoneInfo]::ConvertTimeFromUtc([DateTimeOffset]::FromUnixTimeSeconds([long]$x.timestamp[$i]).UtcDateTime, $cen)
-    $rows += [pscustomobject]@{ day = $c.ToString("yyyy-MM-dd"); tm = $c.ToString("HH:mm"); c = [double]$q.close[$i]; v = [double]$(if ($null -eq $q.volume[$i]) { 0 } else { $q.volume[$i] }) }
+    $rows += [pscustomobject]@{ day = $c.ToString("yyyy-MM-dd"); tm = $c.ToString("HH:mm"); o = [double]$(if ($null -eq $q.open[$i]) { $q.close[$i] } else { $q.open[$i] }); c = [double]$q.close[$i]; v = [double]$(if ($null -eq $q.volume[$i]) { 0 } else { $q.volume[$i] }) }
   }
   $rows
 }
@@ -59,7 +61,8 @@ function Read-At($sym, $day, $tm) {
   $cum = ($bars | Measure-Object v -Sum).Sum
   $prior = @($days[([math]::Max(0, $idx - 5))..($idx - 1)])
   $pp = @($prior | ForEach-Object { ($_.Group | Where-Object { $_.tm -le $tm } | Measure-Object v -Sum).Sum }); $avg = ($pp | Measure-Object -Average).Average
-  [pscustomobject]@{ chg = $chg; pace = $(if ($avg -gt 0) { $cum / $avg } else { 0 }); price = $last.c }
+  $fromOpen = ($last.c / $bars[0].o - 1) * 100
+  [pscustomobject]@{ chg = $chg; fromOpen = $fromOpen; pace = $(if ($avg -gt 0) { $cum / $avg } else { 0 }); price = $last.c }
 }
 function Score($day, $tm) {
   $s = Read-At 'SPY' $day $tm; $q = Read-At 'QQQ' $day $tm; $v = Read-At 'VIX' $day $tm
@@ -69,13 +72,15 @@ function Score($day, $tm) {
   if ($s.chg -le -0.75 -and $q.chg -le -0.75) { $signs += "breadth" }
   if ($s.pace -ge 1.3 -or $q.pace -ge 1.3) { $signs += "volume" }
   if ($v -and $v.chg -ge 10) { $signs += "fear" }
-  [pscustomobject]@{ n = $signs.Count; signs = ($signs -join ", "); spy = $s.chg; qqq = $q.chg; spyPace = $s.pace; qqqPace = $q.pace; vix = $(if ($v) { $v.chg } else { $null }) }
+  if ($s.fromOpen -le -0.75 -and $q.fromOpen -le -0.75) { $signs += "leg" }
+  $hit = ($signs.Count -ge 3) -or (($signs -contains "leg") -and ($signs -contains "volume"))
+  [pscustomobject]@{ hit = $hit; n = $signs.Count; signs = ($signs -join ", "); spy = $s.chg; qqq = $q.chg; spyPace = $s.pace; qqqPace = $q.pace; vix = $(if ($v) { $v.chg } else { $null }) }
 }
 
 if ($Replay) {
   $times = @($B['SPY'] | Where-Object { $_.day -eq $Replay } | ForEach-Object { $_.tm })
   $first = $null
-  foreach ($tm in $times) { $r = Score $Replay $tm; if ($r -and $r.n -ge 3 -and -not $first) { $first = $tm; "{0} {1} CT: ALERT, {2} signs ({3}). SPY {4:N2}%, QQQ {5:N2}%, volume pace {6:N2}x / {7:N2}x, VIX {8:+0.0;-0.0}%" -f $Replay, $tm, $r.n, $r.signs, $r.spy, $r.qqq, $r.spyPace, $r.qqqPace, $r.vix } }
+  foreach ($tm in $times) { $r = Score $Replay $tm; if ($r -and $r.hit -and -not $first) { $first = $tm; "{0} {1} CT: ALERT, {2} signs ({3}). SPY {4:N2}%, QQQ {5:N2}%, volume pace {6:N2}x / {7:N2}x, VIX {8:+0.0;-0.0}%" -f $Replay, $tm, $r.n, $r.signs, $r.spy, $r.qqq, $r.spyPace, $r.qqqPace, $r.vix } }
   if (-not $first) { $end = Score $Replay $times[-1]; "{0}: no alert all day. Close read: SPY {1:N2}%, QQQ {2:N2}%, signs: {3}" -f $Replay, $end.spy, $end.qqq, $(if ($end.signs) { $end.signs } else { "none" }) }
   exit
 }
@@ -84,7 +89,7 @@ $day = ($B['SPY'] | Select-Object -Last 1).day; $tm = ($B['SPY'] | Select-Object
 if ($day -ne $now.ToString("yyyy-MM-dd")) { exit }
 $r = Score $day $tm; if (-not $r) { exit }
 Add-Content $log ("{0} {1} CT  signs {2} ({3})  SPY {4:N2}%  QQQ {5:N2}%  pace {6:N2}x/{7:N2}x" -f $day, $tm, $r.n, $(if ($r.signs) { $r.signs } else { "none" }), $r.spy, $r.qqq, $r.spyPace, $r.qqqPace)
-if ($r.n -ge 3) {
+if ($r.hit) {
   $done = if (Test-Path $state) { (Get-Content $state -First 1) } else { "" }
   if ($done -ne $day) {
     Set-Content $state $day
