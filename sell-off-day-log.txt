@@ -1,0 +1,5 @@
+2026-12-15 11:32 CT  watcher started (event push)
+2026-12-15 11:32 CT  signs 1 (volume)  SPY -0.65%  QQQ 0.15%  pace 1.50x/7.48x
+2026-12-15 11:37 CT  signs 2 (volume, leg)  SPY -0.72%  QQQ 0.06%  pace 1.50x/7.43x
+2026-12-15 11:37 CT  ALERT shown
+2026-12-15 11:37 CT  watcher ended
