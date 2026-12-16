@@ -20,6 +20,19 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $log = Join-Path $here "sell-off-watch-log.txt"; $state = Join-Path $here "sell-off-watch-state.txt"
 if ($Cloud) { $log = Join-Path (Get-Location) "sell-off-watch-log.txt"; $state = Join-Path (Get-Location) "sell-off-state.txt" }
 
+
+# 16 Dec 2026, the owner: the alerts she got on her computer must also show on the dashboard. Every alert is added to selloff.js, which the page reads (the cloud writes it in the repository, this computer writes it in the dashboard folder and the publish merges the two).
+$Out = "$env:ECON_OUT"
+function Add-SelloffJs($day, $tm, $r) {
+  $path = if ($Cloud) { Join-Path (Get-Location) "selloff.js" } else { Join-Path $Out "selloff.js" }
+  $list = @()
+  if (Test-Path $path) { try { $j = ([IO.File]::ReadAllText($path) -replace '^\s*window\.SELLOFF\s*=\s*', '' -replace ';\s*$', '') | ConvertFrom-Json; $list = @($j.alerts) } catch { } }
+  if ($list | Where-Object { $_.day -eq $day -and $_.tm -eq $tm }) { return }
+  $list += [pscustomobject]@{ day = $day; tm = $tm; spy = [math]::Round($r.spy, 2); qqq = [math]::Round($r.qqq, 2); signs = $r.signs }
+  $list = @($list | Sort-Object { $_.day + $_.tm } | Select-Object -Last 40)
+  $json = (@{ alerts = $list } | ConvertTo-Json -Depth 4 -Compress)
+  [IO.File]::WriteAllText($path, ("window.SELLOFF = " + $json + ";"), (New-Object System.Text.UTF8Encoding($true)))
+}
 function Get-Bars($sym) {
   $r = Invoke-RestMethod ("https://query1.finance.yahoo.com/v8/finance/chart/{0}?range=10d&interval=5m" -f $sym) -Headers $h -TimeoutSec 40
   $x = $r.chart.result[0]; $q = $x.indicators.quote[0]; $rows = @()
@@ -94,6 +107,7 @@ if ($r.hit) {
   if ($done -ne $day) {
     Set-Content $state $day
     if ($Cloud) { Set-Content "sell-off-alert.txt" ("SELL OFF {0} {1} CT. SPY {2:N2}%, QQQ {3:N2}%. Signs: {4}." -f $day, $tm, $r.spy, $r.qqq, $r.signs) }
+    try { Add-SelloffJs $day $tm $r } catch { Add-Content $log ("{0} {1} CT  could not write selloff.js: {2}" -f $day, $tm, $_.Exception.Message) }
     Show-Toast "Shea: possible SELL OFF now" ("{0} CT. SPY {1:N2}%, QQQ {2:N2}%. Signs: {3}. Ask me and I will read it." -f $tm, $r.spy, $r.qqq, $r.signs)
     Add-Content $log ("{0} {1} CT  ALERT shown" -f $day, $tm)
   }
