@@ -18,6 +18,8 @@
   nav.pages a { color: #14285a; text-decoration: none; background: rgba(255,255,255,.55); border: 1px solid #b9cfe6; border-bottom: 1px solid #b9cfe6; border-radius: 10px 10px 0 0; padding: 9px 22px; margin-bottom: -1px; }
   nav.pages a.on { background: #fff; border-bottom-color: #fff; }
   nav.pages a:hover { text-decoration: none; }
+  .soflash { margin: 0 0 8px; color: #c0392b; font-size: 22px; font-weight: 700; letter-spacing: .3px; }
+  table.solist { border-collapse: collapse; font-size: 13px; width: 100%; max-width: 920px; } table.solist th { text-align: left; padding: 6px 14px 6px 0; border-bottom: 2px solid #b9cfe6; color: #000; } table.solist td { padding: 5px 14px 5px 0; border-bottom: 1px solid #b9cfe6; color: #000; }
   main { padding: 0 1in 40px; max-width: none; margin: 0; }
   h2 { font-size: 17px; margin: 30px 0 4px; font-weight: 650; }
   .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
@@ -106,6 +108,7 @@
 <script src="crude.js"></script>
 <script src="market.js"></script>
 <script src="sentiment.js"></script>
+<script src="selloff.js"></script>
 <script>
 (function () {
   var main = document.getElementById('main');
@@ -730,8 +733,37 @@
       mrow('Sell off: breadth', pct2(sellSigns().a) + ' (both must be -0.75% or worse)', pct2(sellSigns().b) + ' (both must be -0.75% or worse)', sellSigns().breadth) +
       mrow('Sell off: volume', sellSigns().ps.toFixed(2) + ' times the 20 day average (needs 1.3 times)', sellSigns().pq.toFixed(2) + ' times the 20 day average (needs 1.3 times)', sellSigns().volume) +
       mrow('Sell off: fear', 'VIX ' + pct1(sellSigns().vx) + ' on the day (needs +10%)', 'VIX ' + pct1(sellSigns().vx) + ' on the day (needs +10%)', sellSigns().fear) +
+      soRulesHtml +
       '</div></details>';
+    var SO = (typeof SELLOFF !== 'undefined' && SELLOFF) ? SELLOFF : { active: null, alerts: [] };
+    var soWD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], soMON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var soDate = function (d) { var x = new Date(d + 'T12:00:00'); return soWD[x.getDay()] + ' ' + soMON[x.getMonth()] + ' ' + x.getDate(); };
+    var soClock = function (tm) { if (!tm) return ''; var h = +tm.slice(0, 2); return (h % 12 || 12) + ':' + tm.slice(3, 5) + ' ' + (h >= 12 ? 'PM' : 'AM'); };
+    var soPc = function (x) { return (x > 0 ? '+' : '') + x.toFixed(2) + '%'; };
+    /* 16 Dec 2026, Jill: the alert flashes red above the SPY and QQQ charts while a sell off is under way; when it subsides it goes into the Sell offs list under the charts. */
+    var soLive = function () {
+      var a = SO.active; if (!a) return null;
+      var c = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })), ymd = c.getFullYear() + '-' + ('0' + (c.getMonth() + 1)).slice(-2) + '-' + ('0' + c.getDate()).slice(-2);
+      return (a.day !== ymd || c.getHours() >= 22) ? null : a;   /* 16 Dec 2026, Jill: the alert stays on the page until 10 PM Central on the day it began, and then it moves to Sell Off History */
+    };
+    var soAlertHtml = function () {
+      var a = soLive(); if (!a) return '';
+      return '<div class="soflash">SELL OFF ALERT&nbsp;&nbsp;' + soDate(a.day) + ' ' + soClock(a.tm) + ' Central&nbsp;&nbsp;SPY ' + soPc(a.spy) + '&nbsp;&nbsp;QQQ ' + soPc(a.qqq) + '</div>';
+    };    var SOREC = ['2026-10-14', '2026-10-16', '2026-10-22', '2026-10-30', '2026-11-05', '2026-11-16', '2026-11-17', '2026-11-19', '2026-11-20', '2026-12-04', '2026-12-10'];
+    var soListHtml = function () {
+      var rows = {}, dayChg = function (sym, d) { var S = MARKET[sym], i = S.d.indexOf(d); return i > 0 ? (S.c[i] / S.c[i - 1] - 1) * 100 : null; }, cell = function (x) { return '<td class="' + (x < 0 ? 'down' : 'up') + '" style="font-weight:700">' + (x === null || x === undefined ? '' : soPc(x)) + '</td>'; };
+      SOREC.forEach(function (d) { rows[d] = { day: d }; });
+      (SO.alerts || []).forEach(function (a) { rows[a.day] = a; }); var lv = soLive(); if (lv) delete rows[lv.day];
+      var body = Object.keys(rows).sort().reverse().map(function (d) {
+        var r = rows[d], s = dayChg('SPY', d), q = dayChg('QQQ', d); if (s === null) s = r.spy; if (q === null) q = r.qqq;
+        return '<tr><td>' + soDate(d) + '</td>' + cell(s) + cell(q) + '<td>' + soClock(r.tm) + '</td><td>' + soClock(r.end) + '</td></tr>';
+      }).join('');
+      return '<details style="margin-top:14px;max-width:920px"><summary>Sell Off History</summary><div style="padding:6px 0 0;font-size:13px;line-height:1.4"><table class="solist"><tr><th>Day</th><th>SPY on the day</th><th>QQQ on the day</th><th>Alert began</th><th>Alert ended</th></tr>' + body + '</table></div></details>';
+    };
+    var soRulesHtml = '<div style="padding:9px 0"><div style="font-size:14px"><b>Sell off alert</b></div><div style="margin:2px 0 0;color:#000">Checked every 5 minutes from 8:30 AM to 3:00 PM Central on trading days. It flashes above the charts when 3 or more of these 5 signs are true at once, or when the drop from the open and heavy volume are both true. Size: SPY down 1.0% or QQQ down 1.5% from the prior close. Both falling: SPY and QQQ each down 0.75% or more from the prior close. Volume: trading at 1.3 times the usual pace for that time of day. Fear: the VIX up 10% or more. Drop from the open: SPY and QQQ each down 0.75% or more from the open. It sounds once a day and stays on the page until 10 PM Central that day. It is also recorded in Sell Off History with the time it began.</div></div>';
+    html += soAlertHtml();
     html += '<div class="grid charts" style="grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr))">' + marketCard('SPY') + marketCard('QQQ') + '</div>';
+    html += soListHtml();
     html += callTable;
     var MRULES = [
       ['Bull market', 'SPY and QQQ are both above their 50 MA most of the time (16 of the past 30 days), and the 50 MA is angled upward. In a bull market, breakouts follow through more often, pullbacks bounce cleaner, and leaders keep leading.'],
@@ -746,13 +778,15 @@
       ['Pullback', 'SPY or QQQ closed 5% or more, but less than 10%, below its recent peak, the highest close of the past 92 trading days shown on the chart. The date of that peak is on the chart. Each is judged on its own, so one can be in a pullback and the other not. It shows on the top row of that chart only while it lasts. A pullback can happen inside a bull market.'],
       ['Correction', 'SPY or QQQ closed 10% or more below its recent peak, the highest close of the past 92 trading days shown on the chart. The date of that peak is on the chart. Each is judged on its own. It shows on the top row of that chart only while it lasts, in place of Pullback.'],
       ['Sell off', 'Heavy, broad selling that pushes the market down harder than a normal down day. It can be one day or a few days in a row. It is selling that comes in a rush, not a slow drift lower. The page counts four signs: size (SPY down 1.0% or QQQ down 1.5%), breadth (SPY and QQQ both down 0.75%), volume (1.3 times the 20 day average) and fear (the VIX up 10%). Three or more shows it on the top row of both charts, with that chart\'s percentage in red, only on a day it happens. While the market is open it uses the latest price.'],
+      ['Sell off alert', 'The flashing red alert above the SPY and QQQ charts. It is checked every 5 minutes from 8:30 AM to 3:00 PM Central. It shows when 3 or more of 5 signs are true at once (size, both falling, volume, fear, drop from the open) or when the drop from the open and heavy volume are both true. It stays on the page until 10 PM Central on the day it began and is recorded in the Sell Off History list under the charts.'],
       ['Chop', 'Over the last 20 to 30 candles, price whipsaws and the MAs flatten. Reduce trading size.']
     ];
 
   }
 
   /* 30 Nov 2026: every Bubble Watch bar looks like the Leading Economic Index bars */
-  function lineBar(at, vx, c1, c2, dot, label) { return '<svg width="170" height="38" viewBox="-10 0 170 38"><rect x="0" y="8" width="' + at + '" height="8" fill="' + c1 + '"/><rect x="' + at + '" y="8" width="' + (150 - at) + '" height="8" fill="' + c2 + '"/><line x1="' + at + '" y1="4" x2="' + at + '" y2="20" stroke="#1c2430" stroke-width="2"/><circle cx="' + vx + '" cy="12" r="5.5" fill="' + dot + '" stroke="#fff" stroke-width="2"/><text x="' + at + '" y="34" font-size="13" fill="#000" text-anchor="middle">' + label + '</text></svg>'; }
+  /* 16 Dec 2026: W is the width of the bar in pixels (default 170 as before); the wider tiles pass their own width so the bar fills the tile (Jill: use the tile space). */
+  function lineBar(at, vx, c1, c2, dot, label, W, big) { W = W || 170; var f = (W - 20) / 150, A = at * f, V = vx * f, E = 150 * f; return '<svg width="' + W + '" height="38" viewBox="-10 0 ' + W + ' 38"><rect x="0" y="8" width="' + A + '" height="8" fill="' + c1 + '"/><rect x="' + A + '" y="8" width="' + (E - A) + '" height="8" fill="' + c2 + '"/><line x1="' + A + '" y1="4" x2="' + A + '" y2="20" stroke="#1c2430" stroke-width="2"/><circle cx="' + V + '" cy="12" r="5.5" fill="' + dot + '" stroke="#fff" stroke-width="2"/><text x="' + A + '" y="34" font-size="' + (big || 13) + '" fill="#000" text-anchor="middle">' + label + '</text></svg>'; }
   /* ---------- Recession and Bubble Watch ---------- */
   /* ---------- Market Sentiment: AAII Investor Sentiment Survey and the Cboe put/call ratio (sentiment.js, 24 Nov 2026). Same card style as Bubble Watch: one number, a bar with the average marked, her meaning line. ---------- */
   if (window.SENTIMENT && ((SENTIMENT.aaii && SENTIMENT.aaii.length) || (SENTIMENT.cboe && SENTIMENT.cboe.length))) {
@@ -820,7 +854,7 @@
   if (cbxW) {
     var xp = cbxW.points.filter(function (p) { return p.v !== null; }), xl = xp[xp.length - 1], xpv = xp[xp.length - 2], xlo = 50, xhi = 100, xw = 150, xg = function (v) { return Math.max(0, Math.min(xw, (v - xlo) / (xhi - xlo) * xw)); }, xbad = xl.v < 80;
     html += '<div class="card"><h3 style="margin:0 0 2px"><a href="https://www.conference-board.org/topics/consumer-confidence" target="_blank" rel="noopener" style="color:#1a3a7a;text-decoration:underline">Conference Board Consumer Expectations Index</a></h3><b style="font-size:16px;color:' + (xbad ? '#c0392b' : '#1a7f4b') + '">Recession signal: ' + (xbad ? 'on' : 'none') + '</b><div class="gauge-num ' + (xbad ? 'down' : 'up') + '">' + fmt(xl.v, 1) + '</div>' +
-      lineBar(xg(80), xg(xl.v), '#f3d3cf', '#d4ebdc', (xbad ? '#c0392b' : '#1a7f4b'), '80') +
+      lineBar(xg(80), xg(xl.v), '#f3d3cf', '#d4ebdc', (xbad ? '#c0392b' : '#1a7f4b'), '80', 258) +
       '<div class="note" style="margin-top:4px">' + monthLabel(xl.d).replace('-', ' 20') + (xpv ? ' · Last month ' + fmt(xpv.v, 1) : '') + '</div></div>';
   }
   html += sentHtml;
@@ -983,8 +1017,9 @@
     section('houston', TITLES.houston, '');
     var hpct = function (a, b) { return (a / b - 1) * 100; }, hcls = function (v) { return v > 0.05 ? 'up' : (v < -0.05 ? 'down' : 'flat'); };
     var hMonth = esc(monthLabel(hz.d).replace('-', ' 20')), cz = hz.condo;
-    var hBlock = function (name, value, chg, c) { return '<div style="margin-top:6px"><div style="font-size:12px;color:#000">' + name + '</div><div class="value" style="font-size:24px;margin:0">' + value + '</div><div class="chg ' + c + '" style="font-size:13px">' + chg + '</div></div>'; };
-    var hTile = function (label, sf, co) { return '<div class="card tile"><div class="label">' + esc(label) + '</div>' + sf + (co || '') + '<div class="asof">' + hMonth + '</div></div>'; };
+    /* 16 Dec 2026, Jill: the Houston tiles must use the same fonts as the other tiles and use the width of the tile. Same sizes as the Daily Markets tiles (title 13, big number 25, change 12, note 11.5, date 11); Single-family and Townhomes and condos sit side by side. */
+    var hBlock = function (name, value, chg, c) { return '<div style="flex:1;min-width:0"><div style="font-size:14px;color:#000;white-space:nowrap">' + name + '</div><div class="value" style="font-size:30px;margin:2px 0">' + value + '</div><div class="chg ' + c + '" style="font-size:15px">' + chg + '</div></div>'; };
+    var hTile = function (label, sf, co) { return '<div class="card tile"><div class="label" style="font-size:16px">' + esc(label) + '</div><div style="display:flex;gap:10px;margin-top:8px">' + sf + (co || '') + '</div><div class="asof" style="font-size:14px">' + hMonth + '</div></div>'; };
     var mchg = (hz.medianYoy !== undefined ? hz.medianYoy : hpct(hz.median, hz.medianYago)), cmchg = cz ? cz.medianYoy : 0, yago = ' YoY';
     html += '<div class="grid tiles tiles4">' +
       hTile('Median price', hBlock('Single-family', '$' + fmt(hz.median, 0), signed(mchg, 1) + '%' + yago, hcls(mchg)), cz ? hBlock('Townhomes and condos', '$' + fmt(cz.median, 0), signed(cz.medianYoy, 1) + '%' + yago, hcls(cz.medianYoy)) : '') +
@@ -1042,21 +1077,21 @@
       else noDate.push(e);
     });
     tl.sort(function (a, b) { return a.days - b.days; });
-    var TX0 = 50, TY = 92, TMAX = Math.max.apply(null, tl.map(function (o) { return o.days; })), PPD = 690 / (TMAX + 150), tsv = '<svg width="100%" viewBox="0 0 760 192" style="display:block" role="img"><title>Elections timeline</title><line x1="' + TX0 + '" y1="' + TY + '" x2="740" y2="' + TY + '" stroke="#9aa5b5" stroke-width="2"/>';
-    tsv += '<line x1="' + TX0 + '" y1="' + (TY - 4) + '" x2="' + TX0 + '" y2="' + (TY + 4) + '" stroke="#9aa5b5"/><text x="' + TX0 + '" y="' + (TY + 18) + '" font-size="11" text-anchor="middle" fill="#6b7686">Now</text>';
+    /* 16 Dec 2026, Jill: the tile is the full width and the text is 15px so it can be read (it was 11px in half a page). The first year mark is left out when it would sit on top of Now. */
+    var TX0 = 50, TY = 88, TMAX = Math.max.apply(null, tl.map(function (o) { return o.days; })), PPD = 980 / (TMAX + 150), tsv = '<svg width="100%" viewBox="0 0 1100 190" style="display:block" role="img"><title>Elections timeline</title><line x1="' + TX0 + '" y1="' + TY + '" x2="1070" y2="' + TY + '" stroke="#9aa5b5" stroke-width="2"/>';
+    tsv += '<line x1="' + TX0 + '" y1="' + (TY - 4) + '" x2="' + TX0 + '" y2="' + (TY + 4) + '" stroke="#9aa5b5"/><text x="' + TX0 + '" y="' + (TY + 22) + '" font-size="14" text-anchor="middle" fill="#000">Now</text>';
     for (var ty = todayD.getFullYear() + 1; ; ty++) {
-      var tx = TX0 + Math.round((new Date(ty + '-01-01T00:00:00') - todayD) / 86400000) * PPD; if (tx > 732) break;
-      tsv += '<line x1="' + tx.toFixed(1) + '" y1="' + (TY - 4) + '" x2="' + tx.toFixed(1) + '" y2="' + (TY + 4) + '" stroke="#9aa5b5"/><text x="' + tx.toFixed(1) + '" y="' + (TY + 18) + '" font-size="11" text-anchor="middle" fill="#6b7686">' + ty + '</text>';
+      var tx = TX0 + Math.round((new Date(ty + '-01-01T00:00:00') - todayD) / 86400000) * PPD; if (tx > 1052) break;
+      tsv += '<line x1="' + tx.toFixed(1) + '" y1="' + (TY - 4) + '" x2="' + tx.toFixed(1) + '" y2="' + (TY + 4) + '" stroke="#9aa5b5"/>' + (tx - TX0 < 70 ? '' : '<text x="' + tx.toFixed(1) + '" y="' + (TY + 22) + '" font-size="14" text-anchor="middle" fill="#000">' + ty + '</text>');
     }
     tl.forEach(function (o, i) {
-      var x = TX0 + o.days * PPD, above = i % 2 === 0, tall = Math.floor(i / 2) % 2 === 1, col = i === 0 ? '#d9822b' : '#1a3a7a', lx = Math.max(80, Math.min(680, x)).toFixed(1);
-      var end = above ? (tall ? 32 : 62) : (tall ? 152 : 122), y1 = above ? TY - 5 : TY + 5;
-      var ly = above ? end - 18 : end + 15;
+      var x = TX0 + o.days * PPD, above = i % 2 === 0, tall = Math.floor(i / 2) % 2 === 1, col = i === 0 ? '#d9822b' : '#1a3a7a', lx = Math.max(110, Math.min(990, x)).toFixed(1);
+      var end = above ? (tall ? TY - 58 : TY - 30) : (tall ? TY + 58 : TY + 30), y1 = above ? TY - 5 : TY + 5;
+      var ly = above ? end - 20 : end + 16;
       tsv += '<line x1="' + x.toFixed(1) + '" y1="' + y1 + '" x2="' + x.toFixed(1) + '" y2="' + end + '" stroke="' + col + '"/><circle cx="' + x.toFixed(1) + '" cy="' + TY + '" r="5" fill="' + col + '"/>' +
-        '<text x="' + lx + '" y="' + ly + '" font-size="11" text-anchor="middle" fill="#1c2430" font-weight="600">' + esc(o.e.country) + '</text><text x="' + lx + '" y="' + (ly + 13) + '" font-size="11" text-anchor="middle" fill="#6b7686">' + esc(o.e.short) + ', ' + esc(o.e.dlabel) + '</text>';
+        '<text x="' + lx + '" y="' + ly + '" font-size="14" text-anchor="middle" fill="#000" font-weight="700">' + esc(o.e.country) + '</text><text x="' + lx + '" y="' + (ly + 16) + '" font-size="14" text-anchor="middle" fill="#000">' + esc(o.e.short) + ', ' + esc(o.e.dlabel) + '</text>';
     });
-    tsv += '</svg>';
-    html += '<div class="card" style="padding:10px 12px;max-width:780px">' + tsv + '</div>';
+    tsv += '</svg>';    html += '<div class="card" style="padding:10px 12px;max-width:1120px">' + tsv + '</div>';
   }
 
   /* ---------- What I am listening to ---------- */
@@ -1154,7 +1189,7 @@
   /* The open page checks for new data on its own (Jill, 27 Nov 2026): every 5 minutes, and when she comes back to the tab. It reloads only when a data file has changed, and keeps her place. No tokens: it all runs in the browser. */
   (function () {
     if (location.protocol === 'file:') return;   /* a page opened from a file cannot read its data files this way */
-    var FILES = ['data.js', 'market.js', 'monthly.js', 'sentiment.js', 'crude.js', 'index.js', 'releases.js', 'houston-housing.js', 'elections.js', 'history.js'], base = {}, busy = false, KEEP = 'dashKeep';
+    var FILES = ['data.js', 'market.js', 'monthly.js', 'sentiment.js', 'crude.js', 'index.js', 'releases.js', 'houston-housing.js', 'elections.js', 'history.js', 'selloff.js'], base = {}, busy = false, KEEP = 'dashKeep';
     try {
       var k = JSON.parse(sessionStorage.getItem(KEEP) || 'null');
       if (k) { var d = document.querySelectorAll('details'); (k.open || []).forEach(function (i) { if (d[i]) d[i].open = true; }); window.scrollTo(0, k.y); setTimeout(function () { window.scrollTo(0, k.y); sessionStorage.removeItem(KEEP); }, 1200); }
