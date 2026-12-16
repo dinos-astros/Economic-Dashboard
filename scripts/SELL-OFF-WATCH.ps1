@@ -122,13 +122,8 @@ if ($r.hit -and $done -ne $day) {
 } elseif ($Cloud -and $so.active -and $so.active.day -eq $day) {
   $a = $so.active; $e = @($so.alerts | Where-Object { $_.day -eq $day } | Select-Object -Last 1)
   if ($e.Count) { if ($r.spy -lt $e[0].spy) { $e[0].spy = [math]::Round($r.spy, 2) }; if ($r.qqq -lt $e[0].qqq) { $e[0].qqq = [math]::Round($r.qqq, 2) } }
-  $calm = [int]$a.calm; if ($r.n -le 1) { $calm++ } else { $calm = 0 }; $a.calm = $calm
-  if ($calm -ge 2 -or $tm -ge "15:00") {   # it has subsided (fewer than 2 signs on two checks in a row) or the market has closed
-    if ($e.Count) { Set-SoField $e[0] 'end' $tm }
-    $so.active = $null; $push = $true
-    Add-Content $log ("{0} {1} CT  ALERT ended" -f $day, $tm)
-  }
-  Write-So $so
+  # 16 Dec 2026, the owner: the alert stays on the page until 10 PM Central that day. It is never cleared when the selling eases; the page drops it at 10 PM. At the bell the history entry gets its end time.
+  if ($tm -ge "15:00" -and $e.Count -and -not $e[0].end) { Set-SoField $e[0] 'end' '22:00'; $push = $true; Add-Content $log ("{0} {1} CT  ALERT history row closed (it leaves the page at 10 PM)" -f $day, $tm) }  Write-So $so
 }
 if ($Cloud -and $push) { Set-Content "sell-off-push.txt" "1" }
 if (Test-Path $log) { $all = Get-Content $log; if ($all.Count -gt 600) { $all | Select-Object -Last 600 | Set-Content $log } }
