@@ -1,0 +1,21 @@
+name: Sell off alert email
+
+# Started by the sell off watch the moment an alert begins (16 Dec 2026). The watch now keeps running to see when the sell off subsides, so it can no longer fail itself to send the email.
+# This run fails on purpose so GitHub emails the owner right away.
+
+on:
+  workflow_dispatch:
+    inputs:
+      msg:
+        description: 'The alert text'
+        required: false
+        default: 'Sell off alert'
+
+jobs:
+  tell:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sell off alert (this run fails on purpose so GitHub emails the owner)
+        run: |
+          echo "${{ github.event.inputs.msg }}"
+          exit 1

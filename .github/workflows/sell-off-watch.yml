@@ -4,7 +4,7 @@ name: Sell off watch
 # 15 Dec 2026: the old version started a run every 5 minutes and GitHub started only one in three days, so it missed the opening sell off.
 # This version starts once (with backup starts, in Central time like the other jobs) and then loops inside the job, checking every 5 minutes.
 # GitHub stops a job after 6 hours, so one job covers about 5 hours 45 minutes and a 2:00 PM start covers the rest of the day.
-# It reads SPY, QQQ and the VIX. On the first alert of the day it refreshes the chart data, commits it, and ends the run as failed on purpose so GitHub emails the owner.
+# It reads SPY, QQQ and the VIX. On the first alert of the day it refreshes the chart data, pushes it, and starts a separate run (sell-off-email.yml) that fails on purpose so GitHub emails the owner. The watch keeps going until the sell off subsides or the bell, and pushes selloff.js when the alert begins and when it ends (16 Dec 2026).
 # At the end of every run it commits the day's log as sell-off-day-log.txt, so the owner's assistant can read each morning what ran and what it saw.
 # Source copy lives with the owner's scripts. PUBLISH-ECON-SITE.ps1 copies it here, with personal details removed.
 
@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: sell-off-loop
@@ -40,6 +41,8 @@ jobs:
       - name: Look for a sell off every 5 minutes until the close
         id: look
         shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Continue'
           $cen = [TimeZoneInfo]::FindSystemTimeZoneById('Central Standard Time')
@@ -56,16 +59,22 @@ jobs:
               Remove-Item sell-off-alert.txt -ErrorAction SilentlyContinue
               & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/SELL-OFF-WATCH.ps1 -Cloud
               if (Test-Path sell-off-alert.txt) {
+                # an alert has just begun: refresh the chart data, push it, and start the email run. The watch keeps going to see when the sell off subsides.
                 $msg = (Get-Content sell-off-alert.txt -Raw).Trim(); Remove-Item sell-off-alert.txt -Force
-                Add-Content -Path $env:GITHUB_OUTPUT -Value 'alert=1' -Encoding utf8
-                Add-Content -Path $env:GITHUB_OUTPUT -Value ('msg=' + $msg) -Encoding utf8
                 $out = Join-Path $env:RUNNER_TEMP 'out'; New-Item -ItemType Directory -Force $out | Out-Null
                 if (Test-Path market.js) { Copy-Item market.js $out -Force }
                 $env:ECON_OUT = $out
                 & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/UPDATE-ECON-MARKET.ps1
                 $p = Join-Path $out 'market.js'
                 if ((Test-Path $p) -and ([IO.File]::ReadAllText($p).Length -ge 200)) { Copy-Item $p market.js -Force } else { Write-Host 'market.js not copied (incomplete)' }
-                break
+                try { gh workflow run sell-off-email.yml -f ('msg=' + $msg) } catch { Write-Host 'could not start the email run' }
+              }
+              if (Test-Path sell-off-push.txt) {
+                # the alert began or subsided: push selloff.js so the page shows it
+                Remove-Item sell-off-push.txt -Force
+                git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                git add -A; git diff --cached --quiet
+                if ($LASTEXITCODE -ne 0) { git commit -m ('Sell off ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC'); git pull --rebase -X theirs; git push }
               }
             }
             Start-Sleep -Seconds 300
@@ -85,11 +94,3 @@ jobs:
           git commit -m ('Sell off ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC')
           git pull --rebase -X theirs
           git push
-
-      - name: Sell off alert (this run fails on purpose so GitHub emails the owner)
-        if: steps.look.outputs.alert == '1'
-        shell: powershell
-        run: |
-          Write-Host '${{ steps.look.outputs.msg }}'
-          Write-Host 'The chart data was refreshed and pushed in the step above.'
-          exit 1

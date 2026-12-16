@@ -23,16 +23,18 @@ if ($Cloud) { $log = Join-Path (Get-Location) "sell-off-watch-log.txt"; $state =
 
 # 16 Dec 2026, the owner: the alerts she got on her computer must also show on the dashboard. Every alert is added to selloff.js, which the page reads (the cloud writes it in the repository, this computer writes it in the dashboard folder and the publish merges the two).
 $Out = "$env:ECON_OUT"
-function Add-SelloffJs($day, $tm, $r) {
-  $path = if ($Cloud) { Join-Path (Get-Location) "selloff.js" } else { Join-Path $Out "selloff.js" }
-  $list = @()
-  if (Test-Path $path) { try { $j = ([IO.File]::ReadAllText($path) -replace '^\s*window\.SELLOFF\s*=\s*', '' -replace ';\s*$', '') | ConvertFrom-Json; $list = @($j.alerts) } catch { } }
-  if ($list | Where-Object { $_.day -eq $day -and $_.tm -eq $tm }) { return }
-  $list += [pscustomobject]@{ day = $day; tm = $tm; spy = [math]::Round($r.spy, 2); qqq = [math]::Round($r.qqq, 2); signs = $r.signs }
-  $list = @($list | Sort-Object { $_.day + $_.tm } | Select-Object -Last 40)
-  $json = (@{ alerts = $list } | ConvertTo-Json -Depth 4 -Compress)
-  [IO.File]::WriteAllText($path, ("window.SELLOFF = " + $json + ";"), (New-Object System.Text.UTF8Encoding($true)))
+function Get-SoPath { if ($Cloud) { Join-Path (Get-Location) "selloff.js" } else { Join-Path $Out "selloff.js" } }
+function Read-So {
+  $o = [pscustomobject]@{ active = $null; alerts = @() }; $path = Get-SoPath
+  if (Test-Path $path) { try { $j = ([IO.File]::ReadAllText($path) -replace '^\uFEFF', '' -replace '^\s*window\.SELLOFF\s*=\s*', '' -replace ';\s*$', '') | ConvertFrom-Json; $o.active = $j.active; $o.alerts = @($j.alerts) } catch { } }
+  $o
 }
+function Write-So($o) {
+  $list = @($o.alerts | Sort-Object { $_.day + $_.tm } | Select-Object -Last 40)
+  $json = (@{ active = $o.active; alerts = $list } | ConvertTo-Json -Depth 5 -Compress)
+  [IO.File]::WriteAllText((Get-SoPath), ("window.SELLOFF = " + $json + ";"), (New-Object System.Text.UTF8Encoding($true)))
+}
+function Set-SoField($e, $name, $val) { if ($e.PSObject.Properties[$name]) { $e.$name = $val } else { $e | Add-Member -NotePropertyName $name -NotePropertyValue $val } }
 function Get-Bars($sym) {
   $r = Invoke-RestMethod ("https://query1.finance.yahoo.com/v8/finance/chart/{0}?range=10d&interval=5m" -f $sym) -Headers $h -TimeoutSec 40
   $x = $r.chart.result[0]; $q = $x.indicators.quote[0]; $rows = @()
@@ -102,14 +104,31 @@ $day = ($B['SPY'] | Select-Object -Last 1).day; $tm = ($B['SPY'] | Select-Object
 if ($day -ne $now.ToString("yyyy-MM-dd")) { exit }
 $r = Score $day $tm; if (-not $r) { exit }
 Add-Content $log ("{0} {1} CT  signs {2} ({3})  SPY {4:N2}%  QQQ {5:N2}%  pace {6:N2}x/{7:N2}x" -f $day, $tm, $r.n, $(if ($r.signs) { $r.signs } else { "none" }), $r.spy, $r.qqq, $r.spyPace, $r.qqqPace)
-if ($r.hit) {
-  $done = if (Test-Path $state) { (Get-Content $state -First 1) } else { "" }
-  if ($done -ne $day) {
-    Set-Content $state $day
-    if ($Cloud) { Set-Content "sell-off-alert.txt" ("SELL OFF {0} {1} CT. SPY {2:N2}%, QQQ {3:N2}%. Signs: {4}." -f $day, $tm, $r.spy, $r.qqq, $r.signs) }
-    try { Add-SelloffJs $day $tm $r } catch { Add-Content $log ("{0} {1} CT  could not write selloff.js: {2}" -f $day, $tm, $_.Exception.Message) }
-    Show-Toast "Shea: possible SELL OFF now" ("{0} CT. SPY {1:N2}%, QQQ {2:N2}%. Signs: {3}. Ask me and I will read it." -f $tm, $r.spy, $r.qqq, $r.signs)
-    Add-Content $log ("{0} {1} CT  ALERT shown" -f $day, $tm)
-  }
+$so = Read-So; $push = $false
+if ($Cloud -and $so.active -and $so.active.day -ne $day) {   # an alert left over from an earlier day: close it at the bell
+  $old = @($so.alerts | Where-Object { $_.day -eq $so.active.day } | Select-Object -Last 1); if ($old.Count -and -not $old[0].end) { Set-SoField $old[0] 'end' '15:00' }
+  $so.active = $null; Write-So $so; $push = $true
 }
+$done = if (Test-Path $state) { (Get-Content $state -First 1) } else { "" }
+if ($r.hit -and $done -ne $day) {
+  Set-Content $state $day
+  if ($Cloud) { Set-Content "sell-off-alert.txt" ("SELL OFF {0} {1} CT. SPY {2:N2}%, QQQ {3:N2}%. Signs: {4}." -f $day, $tm, $r.spy, $r.qqq, $r.signs) }
+  # 16 Dec 2026, the owner: the alert flashes above the charts while it lasts and then goes into the Sell offs list. The cloud keeps the alert open; this computer only records that it began.
+  $so.alerts = @($so.alerts) + [pscustomobject]@{ day = $day; tm = $tm; end = ""; spy = [math]::Round($r.spy, 2); qqq = [math]::Round($r.qqq, 2); signs = $r.signs }
+  if ($Cloud) { $so.active = [pscustomobject]@{ day = $day; tm = $tm; spy = [math]::Round($r.spy, 2); qqq = [math]::Round($r.qqq, 2); signs = $r.signs; calm = 0 }; $push = $true }
+  try { Write-So $so } catch { Add-Content $log ("{0} {1} CT  could not write selloff.js: {2}" -f $day, $tm, $_.Exception.Message) }
+  Show-Toast "Shea: possible SELL OFF now" ("{0} CT. SPY {1:N2}%, QQQ {2:N2}%. Signs: {3}. Ask me and I will read it." -f $tm, $r.spy, $r.qqq, $r.signs)
+  Add-Content $log ("{0} {1} CT  ALERT shown" -f $day, $tm)
+} elseif ($Cloud -and $so.active -and $so.active.day -eq $day) {
+  $a = $so.active; $e = @($so.alerts | Where-Object { $_.day -eq $day } | Select-Object -Last 1)
+  if ($e.Count) { if ($r.spy -lt $e[0].spy) { $e[0].spy = [math]::Round($r.spy, 2) }; if ($r.qqq -lt $e[0].qqq) { $e[0].qqq = [math]::Round($r.qqq, 2) } }
+  $calm = [int]$a.calm; if ($r.n -le 1) { $calm++ } else { $calm = 0 }; $a.calm = $calm
+  if ($calm -ge 2 -or $tm -ge "15:00") {   # it has subsided (fewer than 2 signs on two checks in a row) or the market has closed
+    if ($e.Count) { Set-SoField $e[0] 'end' $tm }
+    $so.active = $null; $push = $true
+    Add-Content $log ("{0} {1} CT  ALERT ended" -f $day, $tm)
+  }
+  Write-So $so
+}
+if ($Cloud -and $push) { Set-Content "sell-off-push.txt" "1" }
 if (Test-Path $log) { $all = Get-Content $log; if ($all.Count -gt 600) { $all | Select-Object -Last 600 | Set-Content $log } }
