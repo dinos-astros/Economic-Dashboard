@@ -1,1 +1,1 @@
-﻿window.SELLOFF = {"active":null,"alerts":[{"day":"2026-12-14","tm":"15:00","spy":-1.13,"qqq":-1.34,"signs":"size, breadth, volume"},{"day":"2026-12-15","tm":"11:35","spy":-0.71,"qqq":0.05,"signs":"volume, leg"}]};
+﻿window.SELLOFF = {"active":null,"alerts":[{"day":"2026-12-14","tm":"15:00","end":"15:00","spy":-1.13,"qqq":-1.34,"signs":"size, breadth, volume"},{"day":"2026-12-15","tm":"11:35","end":"14:55","spy":-0.71,"qqq":0.05,"signs":"volume, leg"}]};

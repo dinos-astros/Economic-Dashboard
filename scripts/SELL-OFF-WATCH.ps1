@@ -122,8 +122,10 @@ if ($r.hit -and $done -ne $day) {
 } elseif ($Cloud -and $so.active -and $so.active.day -eq $day) {
   $a = $so.active; $e = @($so.alerts | Where-Object { $_.day -eq $day } | Select-Object -Last 1)
   if ($e.Count) { if ($r.spy -lt $e[0].spy) { $e[0].spy = [math]::Round($r.spy, 2) }; if ($r.qqq -lt $e[0].qqq) { $e[0].qqq = [math]::Round($r.qqq, 2) } }
-  # 16 Dec 2026, the owner: the alert stays on the page until 10 PM Central that day. It is never cleared when the selling eases; the page drops it at 10 PM. At the bell the history entry gets its end time.
-  if ($tm -ge "15:00" -and $e.Count -and -not $e[0].end) { Set-SoField $e[0] 'end' '22:00'; $push = $true; Add-Content $log ("{0} {1} CT  ALERT history row closed (it leaves the page at 10 PM)" -f $day, $tm) }  Write-So $so
+  # 16 Dec 2026, the owner: the alert stays on the page until 10 PM Central, and Sell Off History shows when the sell off ENDED. The sell off is counted as ended at the last check that still showed 2 or more signs (it is written at the 3:00 PM bell, so a sell off still going at the bell ends at the bell).
+  if ($r.n -ge 2) { if ($a.PSObject.Properties['last']) { $a.last = $tm } else { $a | Add-Member -NotePropertyName last -NotePropertyValue $tm } }
+  if ($tm -ge "15:00" -and $e.Count -and -not $e[0].end) { $endAt = if ($a.PSObject.Properties['last'] -and $a.last) { $a.last } else { $tm }; Set-SoField $e[0] 'end' $endAt; $push = $true; Add-Content $log ("{0} {1} CT  sell off ended {2} (recorded at the bell)" -f $day, $tm, $endAt) }
+  Write-So $so
 }
 if ($Cloud -and $push) { Set-Content "sell-off-push.txt" "1" }
 if (Test-Path $log) { $all = Get-Content $log; if ($all.Count -gt 600) { $all | Select-Object -Last 600 | Set-Content $log } }
