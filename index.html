@@ -1018,7 +1018,7 @@
     var hpct = function (a, b) { return (a / b - 1) * 100; }, hcls = function (v) { return v > 0.05 ? 'up' : (v < -0.05 ? 'down' : 'flat'); };
     var hMonth = esc(monthLabel(hz.d).replace('-', ' 20')), cz = hz.condo;
     /* 16 Dec 2026, Jill: the Houston tiles must use the same fonts as the other tiles and use the width of the tile. Same sizes as the Daily Markets tiles (title 13, big number 25, change 12, note 11.5, date 11); Single-family and Townhomes and condos sit side by side. */
-    var hBlock = function (name, value, chg, c) { return '<div style="flex:1;min-width:0"><div style="font-size:14px;color:#000;white-space:nowrap">' + name + '</div><div class="value" style="font-size:30px;margin:2px 0">' + value + '</div><div class="chg ' + c + '" style="font-size:15px">' + chg + '</div></div>'; };
+    var hBlock = function (name, value, chg, c) { return '<div style="flex:1;min-width:0"><div style="font-size:14px;color:#000;white-space:nowrap">' + name + '</div><div class="value" style="font-size:26px;margin:2px 0">' + value + '</div><div class="chg ' + c + '" style="font-size:15px">' + chg + '</div></div>'; };
     var hTile = function (label, sf, co) { return '<div class="card tile"><div class="label" style="font-size:16px">' + esc(label) + '</div><div style="display:flex;gap:10px;margin-top:8px">' + sf + (co || '') + '</div><div class="asof" style="font-size:14px">' + hMonth + '</div></div>'; };
     var mchg = (hz.medianYoy !== undefined ? hz.medianYoy : hpct(hz.median, hz.medianYago)), cmchg = cz ? cz.medianYoy : 0, yago = ' YoY';
     html += '<div class="grid tiles tiles4">' +
