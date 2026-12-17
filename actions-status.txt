@@ -4,6 +4,5 @@ UPDATE-ECON-VIX.ps1: ok
 UPDATE-ECON-MARKET.ps1: ok
 UPDATE-ECON-SENTIMENT.ps1: ok
 UPDATE-ECON-CRUDE.ps1: ok
-UPDATE-ECON-LISTENING.ps1: CHECK
-    UPDATE-ECON-LISTENING.ps1: FAILED to read 1 of 6 shows (kept the reading): Schwab: Trading a Smaller Account
+UPDATE-ECON-LISTENING.ps1: ok
 UPDATE-ECON-GOLD.ps1: ok
