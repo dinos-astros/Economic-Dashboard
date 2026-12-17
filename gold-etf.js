@@ -39,5 +39,17 @@ var GOLD_ETF = {
   RING: {sum:1.069,n:2},
   SGDM: {sum:0.727,n:1},
   GOAU: {sum:0.4,n:1}
+ },
+ opt: {
+  IAU: 1,
+  GLDM: 0,
+  IAUM: 0,
+  SGOL: 1,
+  GLD: 1,
+  GDX: 1,
+  GDXJ: 1,
+  RING: 1,
+  SGDM: 1,
+  GOAU: 1
  }
 };
