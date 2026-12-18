@@ -70,6 +70,7 @@ window.RELEASES = [
   { date: "2027-03-11", at: "07:30", ok: true,  name: "Jobless claims (weekly, Thursdays)", src: "FRED", url: "https://www.dol.gov/ui/data.pdf" },
   { date: "2027-03-16", at: "07:30", ok: true,  name: "Retail sales", src: "Census", url: "https://www.census.gov/retail/marts/www/marts_current.pdf" },
   { date: "2027-03-17", at: "07:30", ok: true,  name: "Housing starts and permits", src: "Census", url: "https://www.census.gov/construction/nrc/pdf/newresconst.pdf" },
+  { date: "2027-03-18", at: "07:30", ok: true,  name: "Jobless claims (weekly, Thursdays)", src: "FRED", url: "https://www.dol.gov/ui/data.pdf" },
   { date: "2027-03-31", at: "07:30", ok: true,  name: "GDP", src: "BEA", url: "https://www.bea.gov/data/gdp/gross-domestic-product" },
   { date: "2027-03-31", at: "07:30", ok: true,  name: "PCE (personal spending)", src: "BEA", url: "https://www.bea.gov/data/income-saving/personal-income" },
   { date: "2027-04-16", at: "07:30", ok: true,  name: "Retail sales", src: "Census", url: "https://www.census.gov/retail/marts/www/marts_current.pdf" },
