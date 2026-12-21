@@ -54,16 +54,16 @@ foreach ($s in $shows) {
     # Schwab classes (21 Dec 2026, the owner: Smaller Account Mon and Wed 11 AM, Trader Talk Mon Wed Thu Fri 8:30 AM): show the time the class was on, not the time YouTube listed it, and only a class that has started
     $when = $null
     if ($s.classTime) {
-      $cands = @($entries | Where-Object { $_.link.href -notmatch '/shorts/' -and $_.title -match $s.match } | Sort-Object @{ e = { [DateTimeOffset]::Parse($_.published) } } -Descending | Group-Object { $_.link.href } | ForEach-Object { $_.Group[0] } | Select-Object -First 8)
-      $best = $null
+      $cands = @($entries | Where-Object { $_.link.href -notmatch '/shorts/' -and $_.title -match $s.match } | Sort-Object @{ e = { [DateTimeOffset]::Parse($_.published) } } -Descending | Group-Object { $_.link.href } | ForEach-Object { $_.Group[0] } | Select-Object -First 4)
+      $best = $null; $quiet = 0
       foreach ($c in $cands) {
         try {
-          $page = (Invoke-WebRequest -UseBasicParsing ([string]$c.link.href) -Headers $h -TimeoutSec 30).Content
+          $page = (Microsoft.PowerShell.Utility\Invoke-WebRequest -UseBasicParsing ([string]$c.link.href) -Headers $h -TimeoutSec 12).Content
           $st = [regex]::Match($page, '"startTimestamp":"([^"]+)"').Groups[1].Value
           if (-not $st) { continue }
           $at = [DateTimeOffset]::Parse($st)
           if ($at -le [DateTimeOffset]::Now -and (-not $when -or $at -gt $when)) { $best = $c; $when = $at }
-        } catch {}
+        } catch { $quiet++; if ($quiet -ge 2) { break } }
       }
       if ($best) { $pick = $best; $timed[$s.show] = $true }
     }
@@ -103,7 +103,7 @@ foreach ($row in $final) {
   $s = $shows | Where-Object { $_.show -eq $row.show } | Select-Object -First 1
   if (-not $s.classTime -or $timed[$row.show]) { continue }
   try {
-    $st = [regex]::Match((Invoke-WebRequest -UseBasicParsing $row.url -Headers $h -TimeoutSec 30).Content, '"startTimestamp":"([^"]+)"').Groups[1].Value
+    $st = [regex]::Match((Microsoft.PowerShell.Utility\Invoke-WebRequest -UseBasicParsing $row.url -Headers $h -TimeoutSec 12).Content, '"startTimestamp":"([^"]+)"').Groups[1].Value
     if ($st -and [DateTimeOffset]::Parse($st) -le [DateTimeOffset]::Now) { $u = [DateTimeOffset]::Parse($st).UtcDateTime; $row.published = $u.ToString("yyyy-MM-ddTHH:mm:ssZ"); $row.central = [TimeZoneInfo]::ConvertTimeFromUtc($u, $tz).ToString("yyyy-MM-dd HH:mm") }
   } catch {}
 }
