@@ -2,7 +2,7 @@
 # Reads the public YouTube upload feeds (no key needed) and the podcast feeds and writes listening.js
 # for the "Listening To" section of the dashboard. Takes a few seconds, so RUN-ECON-RELEASE.ps1 runs it every 5 minutes.
 # Morning Filter pick = newest Morningstar upload tagged #TheMorningFilter that was posted on a Monday or is described as the new or final episode (21 Dec 2026; titles change).
-# Eisman pick = newest full upload, interview or Weekly Wrap (21 Dec 2026, the owner: show the latest episodes).
+# Eisman pick = newest "The Weekly Wrap" upload ONLY, never an interview episode (the owner, 16 Nov 2026 and again 21 Dec 2026).
 # A show is NEVER removed. A run replaces a show's row only when it found a pick; when a lookup fails or finds no match,
 # the row from the last run stays. the owner, 9 November 2026: "you don't remove them, you only update them", and nothing is removed after she has listened.
 
@@ -12,7 +12,7 @@ $tz = [TimeZoneInfo]::FindSystemTimeZoneById("Central Standard Time")
 
 $shows = @(
   @{ show = "Monday Morning Filter (Morningstar)"; what = "Latest undervalued stocks list"; channel = "UChub1tZZuWn9YYHJZZYTbMg"; page = "https://www.youtube.com/@MorningstarInc/videos"; filter = $true },
-  @{ show = "The Real Eisman Playbook (Steve Eisman)"; what = "Latest episode"; channel = "UCzQ2FFVe7m8yIgzXMZtlSjg"; page = "https://www.youtube.com/@RealEismanPlaybook/videos"; newest = $true },
+  @{ show = "The Real Eisman Playbook (Steve Eisman)"; what = "Latest episode"; channel = "UCzQ2FFVe7m8yIgzXMZtlSjg"; page = "https://www.youtube.com/@RealEismanPlaybook/videos"; match = "The Weekly Wrap" },
   @{ show = "ARC Energy Research Institute podcast"; what = "Latest episode"; rss = "https://www.arcenergyinstitute.com/section/podcasts/feed/"; page = "https://www.arcenergyinstitute.com/section/podcasts/" },
   @{ show = "The Investor's Podcast (We Study Billionaires)"; what = "Latest episode"; rss = "https://feeds.megaphone.fm/PPLLC8974708240"; page = "https://podcasts.apple.com/us/podcast/the-investors-podcast-we-study-billionaires-the/id928933489" },
   @{ show = "Schwab: Trading a Smaller Account"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trading a Smaller Account"; dropnames = $true; newest = $true },
