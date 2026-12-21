@@ -1,8 +1,11 @@
 ﻿UPDATE-ECON-DASHBOARD.ps1: CHECK
-    FAILED: Shiller PE :: kept the reading from 2026-12-16: multpl.com: Unable to connect to the remote server ; second source: Retrieving the COM class factory for component with CLSID {00000000-0000-000
+    FAILED: Shiller PE :: kept the reading from 2026-12-21: multpl.com: Unable to connect to the remote server ; second source: Retrieving the COM class factory for component with CLSID {00000000-0000-000
 UPDATE-ECON-VIX.ps1: ok
 UPDATE-ECON-MARKET.ps1: ok
 UPDATE-ECON-SENTIMENT.ps1: ok
-UPDATE-ECON-CRUDE.ps1: ok
-UPDATE-ECON-LISTENING.ps1: ok
-UPDATE-ECON-GOLD.ps1: ok
+UPDATE-ECON-CRUDE.ps1: CHECK
+    UPDATE-ECON-CRUDE.ps1: FAILED: The remote server returned an error: (403) Forbidden.
+UPDATE-ECON-LISTENING.ps1: CHECK
+    UPDATE-ECON-LISTENING.ps1: FAILED to read 1 of 6 shows (kept the reading): Schwab: Trading a Smaller Account
+UPDATE-ECON-GOLD.ps1: CHECK
+    FAILED: UPDATE-ECON-GOLD.ps1 was stopped after 3 minutes
