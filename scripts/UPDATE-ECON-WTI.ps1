@@ -13,16 +13,11 @@ $url = 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RWTC&f=M'
 # the monthly average changes once a month: with last month already on file there is nothing to ask for (21 Dec 2026, EIA refused repeated requests)
 $lastMonth = (Get-Date).AddMonths(-1).ToString('yyyy-MM'); if (@(Import-Csv $csv | Where-Object { $_.Indicator -eq $name -and $_.ObservationDate -eq $lastMonth }).Count) { "UPDATE-ECON-WTI.ps1: Done. $lastMonth already on file."; exit 0 }
 try {
-  $html = (Invoke-WebRequest -UseBasicParsing $url -Headers @{ 'User-Agent' = 'Mozilla/5.0' } -TimeoutSec 60).Content
-  $t = [regex]::Replace($html, '(?s)<script.*?</script>|<style.*?</style>', ' ')
-  $t = [regex]::Replace($t, '<[^>]+>', ' '); $t = $t -replace '&nbsp;', ' '; $t = [regex]::Replace($t, '\s+', ' ')
+  # 21 Dec 2026: EIA's own data service, the web page refused the script
+  $r = Invoke-RestMethod 'https://api.eia.gov/v2/seriesid/PET.RWTC.M?api_key=DEMO_KEY' -Headers @{ 'User-Agent' = 'Mozilla/5.0' } -TimeoutSec 60
   $thisYear = (Get-Date).Year
   $found = @{}
-  foreach ($m in [regex]::Matches($t, '\b(20\d{2}) ((?:[\d.]+|NA|-)(?: (?:[\d.]+|NA|-)){0,11})(?= |$)')) {
-    $y = [int]$m.Groups[1].Value; if ($y -lt $thisYear - 2 -or $y -gt $thisYear) { continue }
-    $vals = $m.Groups[2].Value -split ' '
-    for ($i = 0; $i -lt $vals.Count; $i++) { if ($vals[$i] -match '^\d+(\.\d+)?$') { $found[('{0}-{1:00}' -f $y, ($i + 1))] = [double]$vals[$i] } }
-  }
+  foreach ($row in $r.response.data) { if ($null -ne $row.value -and [int]$row.period.Substring(0, 4) -ge ($thisYear - 2)) { $found[[string]$row.period] = [double]$row.value } }
   if ($found.Count -lt 12) { throw "Only $($found.Count) months found on the EIA page" }
   $rows = [System.Collections.Generic.List[object]]::new(); foreach ($x in @(Import-Csv $csv)) { $rows.Add($x) }
   $oldest = ($rows | Where-Object { $_.Indicator -eq $name } | ForEach-Object { $_.ObservationDate } | Sort-Object | Select-Object -First 1)

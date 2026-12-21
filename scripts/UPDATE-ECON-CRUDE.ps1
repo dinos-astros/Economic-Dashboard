@@ -9,21 +9,12 @@ $h = @{ 'User-Agent' = 'Mozilla/5.0' }
 $url = 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W'
 $mon = @{ Jan = 1; Feb = 2; Mar = 3; Apr = 4; May = 5; Jun = 6; Jul = 7; Aug = 8; Sep = 9; Oct = 10; Nov = 11; Dec = 12 }
 try {
-  $html = (Invoke-WebRequest -UseBasicParsing $url -Headers $h -TimeoutSec 60).Content
-  $t = [regex]::Replace($html, '(?s)<script.*?</script>|<style.*?</style>', ' ')
-  $t = [regex]::Replace($t, '<[^>]+>', ' ')
-  $t = $t -replace '&nbsp;', ' '
-  $t = [regex]::Replace($t, '\s+', ' ')
+  # 21 Dec 2026: the EIA web page refused the script. This is the EIA's own data service (public demo key, light use only), asked only when a new week can be out.
+  $have = Join-Path $Out "crude.js"
+  if (Test-Path $have) { $last = [regex]::Matches([IO.File]::ReadAllText($have), '"d":"(\d{4}-\d{2}-\d{2})"'); if ($last.Count -and ((Get-Date).Date - [datetime]$last[$last.Count - 1].Groups[1].Value).TotalDays -lt 12) { "UPDATE-ECON-CRUDE.ps1: no new week due, latest $($last[$last.Count - 1].Groups[1].Value)."; return } }
+  $r = Invoke-RestMethod 'https://api.eia.gov/v2/seriesid/PET.WCESTUS1.W?api_key=DEMO_KEY' -Headers $h -TimeoutSec 60
   $weeks = New-Object System.Collections.Generic.List[object]
-  $year = 0
-  foreach ($m in [regex]::Matches($t, '(\d{4})-([A-Z][a-z]{2})|(\d{2})/(\d{2}) ([\d,]{6,9})')) {
-    if ($m.Groups[1].Success) { $year = [int]$m.Groups[1].Value; $ym = $mon[$m.Groups[2].Value]; continue }
-    if ($year -lt 2020) { continue }
-    $mm = [int]$m.Groups[3].Value; $dd = [int]$m.Groups[4].Value
-    $v = [double](($m.Groups[5].Value) -replace ',', '')
-    # A week's date can fall in the next month's row heading only at year ends; the heading year is the calendar year of the week
-    $weeks.Add([ordered]@{ d = ("{0}-{1:00}-{2:00}" -f $year, $mm, $dd); v = [math]::Round($v / 1000, 3) })
-  }
+  foreach ($row in $r.response.data) { if ($row.period -ge '2020' -and $null -ne $row.value) { $weeks.Add([ordered]@{ d = [string]$row.period; v = [math]::Round([double]$row.value / 1000, 3) }) } }
   if ($weeks.Count -lt 300) { throw "Only $($weeks.Count) weeks found" }
   $sorted = @($weeks | Sort-Object { $_.d })
   # only write crude.js when the weekly numbers changed, so the website is not sent a new file every hour just for the timestamp

@@ -240,24 +240,34 @@ try {
   $stampNow = if (Test-Path $etfFile) { (Get-Item $etfFile).LastWriteTime } else { $null }
   $txtNow = if (Test-Path $etfFile) { [IO.File]::ReadAllText($etfFile) } else { "" }
   $haveOpt = @{}; foreach ($hm in [regex]::Matches($txtNow, "(?s) opt: \{(.*?)\}")) { foreach ($hx in [regex]::Matches($hm.Groups[1].Value, "([A-Z]+):\s*(\d)")) { $haveOpt[$hx.Groups[1].Value] = $hx.Groups[2].Value } }
-  if ($txtNow -and ($Force -or ($stampNow -ne $etfStamp) -or $haveOpt.Count -lt 10)) {
-    $oldOpt = @{}; foreach ($k in $preOpt.Keys) { $oldOpt[$k] = $preOpt[$k] }; foreach ($k in $haveOpt.Keys) { $oldOpt[$k] = $haveOpt[$k] }
-    $optLines = @(); $optBad = 0
-    foreach ($sy in "IAU","GLDM","IAUM","SGOL","GLD","GDX","GDXJ","RING","SGDM","GOAU") {
-      $val = $null
-      try {
-        $u = "https://api.nasdaq.com/api/quote/$sy/option-chain?assetclass=etf&limit=5&fromdate=$($today.ToString('yyyy-MM-dd'))&todate=$($today.AddYears(2).ToString('yyyy-MM-dd'))&excode=oprac&callput=callput&money=all&type=all"
-        $r = Retry { Invoke-RestMethod $u -Headers @{ "User-Agent" = "Mozilla/5.0"; "Accept" = "application/json" } -TimeoutSec 40 }
-        if ($r.status.rCode -eq 200 -and $null -ne $r.data.totalRecord) { $val = $(if ([int]$r.data.totalRecord -gt 0) { 1 } else { 0 }) }
-      } catch {}
-      if ($null -eq $val) { $optBad++; if ($oldOpt.ContainsKey($sy)) { $val = $oldOpt[$sy] } }
-      if ($null -ne $val) { $optLines += "  ${sy}: $val" }
+  # 21 Dec 2026: the Nasdaq option lookup stopped answering and the retries ran past the cloud's time limit before the answers were written back.
+  # So the last answers go back into the file FIRST. Nasdaq is asked only when an answer is missing or on Mondays, one short try each, and not at all after two silent tries.
+  function Write-Opt($answers) {
+    $order = "IAU","GLDM","IAUM","SGOL","GLD","GDX","GDXJ","RING","SGDM","GOAU"
+    $lines = @($order | Where-Object { $answers.ContainsKey($_) } | ForEach-Object { "  ${_}: " + $answers[$_] })
+    $block = " opt: {`r`n" + ($lines -join ",`r`n") + "`r`n }"
+    $x = [IO.File]::ReadAllText($etfFile)
+    $x2 = [regex]::Replace($x, ",\r?\n opt: \{.*?\r?\n \}", "", [System.Text.RegularExpressions.RegexOptions]::Singleline)
+    $i = $x2.LastIndexOf("`r`n};")
+    if ($i -gt 0) { $new = $x2.Substring(0, $i) + ",`r`n" + $block + $x2.Substring($i); if ($new -cne $x) { [IO.File]::WriteAllText($etfFile, $new, $utf8) } }
+  }
+  if ($txtNow) {
+    $known = @{}; foreach ($k in $preOpt.Keys) { $known[$k] = $preOpt[$k] }; foreach ($k in $haveOpt.Keys) { $known[$k] = $haveOpt[$k] }
+    if ($known.Count) { Write-Opt $known }
+    if ($Force -or $known.Count -lt 10 -or ($today.DayOfWeek -eq 'Monday' -and $stampNow -ne $etfStamp)) {
+      $silent = 0
+      foreach ($sy in "IAU","GLDM","IAUM","SGOL","GLD","GDX","GDXJ","RING","SGDM","GOAU") {
+        if ($silent -ge 2) { break }
+        try {
+          $u = "https://api.nasdaq.com/api/quote/$sy/option-chain?assetclass=etf&limit=5&fromdate=$($today.ToString('yyyy-MM-dd'))&todate=$($today.AddYears(2).ToString('yyyy-MM-dd'))&excode=oprac&callput=callput&money=all&type=all"
+          $r = Invoke-RestMethod $u -Headers @{ "User-Agent" = "Mozilla/5.0"; "Accept" = "application/json" } -TimeoutSec 12
+          if ($r.status.rCode -eq 200 -and $null -ne $r.data.totalRecord) { $known[$sy] = $(if ([int]$r.data.totalRecord -gt 0) { 1 } else { 0 }) }
+          $silent = 0
+        } catch { $silent++ }
+      }
+      Write-Opt $known
     }
-    $block = " opt: {`r`n" + ($optLines -join ",`r`n") + "`r`n }"
-    $txtNow = [regex]::Replace($txtNow, ",\r?\n opt: \{.*?\r?\n \}", "", [System.Text.RegularExpressions.RegexOptions]::Singleline)
-    $i = $txtNow.LastIndexOf("`r`n};")
-    if ($i -gt 0) { [IO.File]::WriteAllText($etfFile, $txtNow.Substring(0, $i) + ",`r`n" + $block + $txtNow.Substring($i), $utf8) }
-    Write-Output ("gold options: checked 10 funds, " + ($optLines | Where-Object { $_ -match ": 1" }).Count + " have listed options" + $(if ($optBad -gt 0) { ", $optBad could not be checked (kept the earlier answer)" } else { "" }))
+    Write-Output "gold options: $($known.Count) of 10 funds have an answer$(if ($silent -ge 2) { ', Nasdaq not answering, kept the earlier answers' })"
   }
 } catch { Write-Output ("gold options FAILED, the old answers stay: " + $_.Exception.Message) }
 
