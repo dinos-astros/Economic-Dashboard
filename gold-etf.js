@@ -1,4 +1,4 @@
-// Weekly closes for 12 months: gold front-month futures (GC=F, right axis) and 10 gold ETFs, 3 year price returns, 12 month dividends. Source: Yahoo Finance. Written by UPDATE-ECON-GOLD.ps1, do not edit by hand.
+﻿// Weekly closes for 12 months: gold front-month futures (GC=F, right axis) and 10 gold ETFs, 3 year price returns, 12 month dividends. Source: Yahoo Finance. Written by UPDATE-ECON-GOLD.ps1, do not edit by hand.
 var GOLD_ETF = {
  updated: "2026-12-21",
  asOf: "2026-12-21 11:42",
@@ -41,6 +41,15 @@ var GOLD_ETF = {
   GOAU: {sum:0.4,n:1}
  },
  opt: {
-
+  IAU: 1,
+  GLDM: 0,
+  IAUM: 0,
+  SGOL: 1,
+  GLD: 1,
+  GDX: 1,
+  GDXJ: 1,
+  RING: 1,
+  SGDM: 1,
+  GOAU: 1
  }
 };
