@@ -28,7 +28,7 @@ concurrency:
 jobs:
   update:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -52,9 +52,16 @@ jobs:
           if (($nowC.Hour -eq 6) -or ($nowC.DayOfWeek -eq 'Saturday') -or ($nowC.DayOfWeek -eq 'Sunday')) { $scripts += 'UPDATE-ECON-RELEASES.ps1' }
           foreach ($s in $scripts) {
             try {
-              if ($s -eq 'UPDATE-ECON-DASHBOARD.ps1') { $o = & powershell -NoProfile -ExecutionPolicy Bypass -File "scripts/$s" -Out $out 2>&1 | Out-String }
-              else { $o = & powershell -NoProfile -ExecutionPolicy Bypass -File "scripts/$s" 2>&1 | Out-String }
-              $bad = ($LASTEXITCODE -ne 0) -or ($o -cmatch 'FAILED|Exception|cannot be found'); if ($s -eq 'UPDATE-ECON-MONTHLY.ps1') { $bad = ($o -cmatch 'FAILED') }   # the monthly file always notes that Excel is missing here; only a real FAILED counts
+              # each script gets 3 minutes (21 Dec 2026: one stuck source ran the whole job past 15 minutes and nothing was saved)
+              $a = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"scripts/$s"); if ($s -eq 'UPDATE-ECON-DASHBOARD.ps1') { $a += @('-Out',"`"$out`"") }
+              $so = Join-Path $env:RUNNER_TEMP "$s.out"; $se = Join-Path $env:RUNNER_TEMP "$s.err"
+              $pr = Start-Process powershell -ArgumentList $a -NoNewWindow -PassThru -RedirectStandardOutput $so -RedirectStandardError $se
+              $null = $pr.Handle
+              $late = -not $pr.WaitForExit(180000); if ($late) { taskkill /PID $pr.Id /T /F | Out-Null }
+              $o = [string](Get-Content $so -Raw) + [string](Get-Content $se -Raw)
+              if ($late) { $o += "`nFAILED: $s was stopped after 3 minutes" }
+              $code = if ($late) { 1 } else { $pr.ExitCode }
+              $bad = ($code -ne 0) -or ($o -cmatch 'FAILED|Exception|cannot be found'); if ($s -eq 'UPDATE-ECON-MONTHLY.ps1') { $bad = ($o -cmatch 'FAILED') }   # the monthly file always notes that Excel is missing here; only a real FAILED counts
               $status += ($s + ': ' + $(if ($bad) { 'CHECK' } else { 'ok' }))
               if ($bad) { foreach ($ln in ($o -split "`n" | Where-Object { $_ -cmatch 'FAILED|Exception|cannot be found' } | Select-Object -First 6)) { $t2 = $ln.Trim(); $status += ('    ' + $t2.Substring(0, [math]::Min(200, $t2.Length))) } }
               Write-Host "=== $s"; Write-Host $o

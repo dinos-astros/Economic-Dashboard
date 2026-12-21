@@ -1,8 +1,8 @@
 ﻿# UPDATE-ECON-LISTENING.ps1
 # Reads the public YouTube upload feeds (no key needed) and the podcast feeds and writes listening.js
 # for the "Listening To" section of the dashboard. Takes a few seconds, so RUN-ECON-RELEASE.ps1 runs it every 5 minutes.
-# Morning Filter pick = newest Morningstar upload whose title ends "I <Month d, yyyy>" (the Monday list; fixed 16 Nov 2026, the title no longer always says "Undervalued").
-# Eisman pick = newest "The Weekly Wrap" upload (changed 16 Nov 2026 at the owner's word: the Ep 84 interview was taped 4 Nov and posted 16 Nov, the Weekly Wrap is the most current).
+# Morning Filter pick = newest Morningstar upload tagged #TheMorningFilter that was posted on a Monday or is described as the new or final episode (21 Dec 2026; titles change).
+# Eisman pick = newest full upload, interview or Weekly Wrap (21 Dec 2026, the owner: show the latest episodes).
 # A show is NEVER removed. A run replaces a show's row only when it found a pick; when a lookup fails or finds no match,
 # the row from the last run stays. the owner, 9 November 2026: "you don't remove them, you only update them", and nothing is removed after she has listened.
 
@@ -11,8 +11,8 @@ $h = @{ 'User-Agent' = 'Mozilla/5.0' }
 $tz = [TimeZoneInfo]::FindSystemTimeZoneById("Central Standard Time")
 
 $shows = @(
-  @{ show = "Monday Morning Filter (Morningstar)"; what = "Latest undervalued stocks list"; channel = "UChub1tZZuWn9YYHJZZYTbMg"; page = "https://www.youtube.com/@MorningstarInc/videos"; match = "Stocks.* I (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\s*$" },
-  @{ show = "The Real Eisman Playbook (Steve Eisman)"; what = "Latest episode"; channel = "UCzQ2FFVe7m8yIgzXMZtlSjg"; page = "https://www.youtube.com/@RealEismanPlaybook/videos"; match = "The Weekly Wrap" },
+  @{ show = "Monday Morning Filter (Morningstar)"; what = "Latest undervalued stocks list"; channel = "UChub1tZZuWn9YYHJZZYTbMg"; page = "https://www.youtube.com/@MorningstarInc/videos"; filter = $true },
+  @{ show = "The Real Eisman Playbook (Steve Eisman)"; what = "Latest episode"; channel = "UCzQ2FFVe7m8yIgzXMZtlSjg"; page = "https://www.youtube.com/@RealEismanPlaybook/videos"; newest = $true },
   @{ show = "ARC Energy Research Institute podcast"; what = "Latest episode"; rss = "https://www.arcenergyinstitute.com/section/podcasts/feed/"; page = "https://www.arcenergyinstitute.com/section/podcasts/" },
   @{ show = "The Investor's Podcast (We Study Billionaires)"; what = "Latest episode"; rss = "https://feeds.megaphone.fm/PPLLC8974708240"; page = "https://podcasts.apple.com/us/podcast/the-investors-podcast-we-study-billionaires-the/id928933489" },
   @{ show = "Schwab: Trading a Smaller Account"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trading a Smaller Account"; dropnames = $true; newest = $true },
@@ -39,6 +39,8 @@ foreach ($s in $shows) {
       $url = $e.link.href
       if ($url -match '/shorts/') { continue }
       if ($s.match -and ($e.title -notmatch $s.match)) { continue }
+      # Morning Filter episode: tagged #TheMorningFilter and either posted on a Monday (Central) or described as the new or final episode. The title is never used (21 Dec 2026: the episode had no date in its title and was missed).
+      if ($s.filter) { $d = [string]$e.group.description; $day = [TimeZoneInfo]::ConvertTimeFromUtc([DateTimeOffset]::Parse($e.published).UtcDateTime, $tz).DayOfWeek; if ($d -notmatch '#TheMorningFilter' -or ($day -ne 'Monday' -and $d -notmatch '(new|final) episode of (The )?Morning Filter|(new|final) episode of The Morning Filter')) { continue } }
       if ($s.newest) { if (-not $pick -or [DateTimeOffset]::Parse($e.published) -gt [DateTimeOffset]::Parse($pick.published)) { $pick = $e }; continue }
       $pick = $e; break
     }
