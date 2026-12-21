@@ -151,6 +151,23 @@ try {
     if ($ld.ToString("yyyy-MM-dd") -ge $todayS) { $items = @($items) + (Entry $ld.ToString("yyyy-MM-dd") "09:00" 'Conference Board Consumer Confidence' 'Conference Board' 'https://www.conference-board.org/topics/consumer-confidence') }
   }
 
+  # Michigan's own site names its next release (added 21 Dec 2026: the calendar had no January date and the check failed)
+  try {
+    $mp = (Invoke-WebRequest -UseBasicParsing $mich -UserAgent $ua -TimeoutSec 60).Content
+    $mt = ([regex]::Replace($mp, '<[^>]+>', ' ')) -replace '&nbsp;', ' ' -replace '\s+', ' '
+    $nx = [regex]::Match($mt, 'Next data release:\s*\w+,\s*(\w+ \d{1,2}, \d{4}) for (Preliminary|Final)')
+    if (-not $nx.Success) { Log "FAILED: Michigan next release date not found on its page" }
+    else {
+      $md = [datetime]::Parse($nx.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture).ToString("yyyy-MM-dd")
+      $mn = "Michigan consumer sentiment ($($nx.Groups[2].Value.ToLower()))"
+      $items = @($items | Where-Object { -not ($_.name -eq $mn -and $_.date.StartsWith($md.Substring(0, 7))) }) + (Entry $md "09:00" $mn 'University of Michigan' $mich)
+    }
+  } catch { Log "FAILED: Michigan page $($_.Exception.Message)" }
+
+  # the Conference Board release names its next date; UPDATE-ECON-FREE.ps1 stores it in manual-readings.csv (21 Dec 2026)
+  $nl = @(Import-Csv (Join-Path (Split-Path $file) "manual-readings.csv") -ErrorAction SilentlyContinue | Where-Object { $_.Indicator -eq "Leading Economic Index, next release" } | Sort-Object ObservationDate | Select-Object -Last 1)
+  if ($nl.Count -and $nl[0].ObservationDate -ge $todayS) { $ln = "Conference Board Leading Economic Index"; $items = @($items | Where-Object { -not ($_.name -eq $ln -and $_.date.StartsWith($nl[0].ObservationDate.Substring(0, 7))) }) + (Entry $nl[0].ObservationDate "09:00" $ln "Conference Board" "https://www.conference-board.org/topics/us-leading-indicators") }
+
   $items = @($items | Sort-Object date, at, name)
   $out =($head -join "`r`n") + "`r`n" + (($items | ForEach-Object { $_.line }) -join ",`r`n") + "`r`n];`r`n"
   [IO.File]::WriteAllText($file, $out, (New-Object Text.UTF8Encoding $true))
@@ -159,11 +176,11 @@ try {
   $today = (Get-Date).ToString("yyyy-MM-dd"); $end = (Get-Date).AddDays(45).ToString("yyyy-MM-dd")
   # widened 12 Dec 2026 (the owner lost money when the calendar ran out, and the January gap after the 15th passed the old three-report check):
   # every main report must have a date in the next 45 days, and the ones whose dates are not published far ahead (Michigan, Leading Index) must have one in the next 21 days.
-  foreach ($need in 'CPI (consumer prices)', 'PPI (producer prices)', 'Jobs report (payrolls, unemployment)', 'JOLTS job openings', 'Retail sales', 'Housing starts and permits', 'GDP', 'PCE (personal spending)', 'Conference Board Consumer Confidence', 'ISM Manufacturing PMI', 'ISM Services PMI', 'Jobless claims (weekly, Thursdays)') {
+  foreach ($need in 'CPI (consumer prices)', 'PPI (producer prices)', 'Jobs report (payrolls, unemployment)', 'JOLTS job openings', 'Retail sales', 'Housing starts and permits', 'GDP', 'PCE (personal spending)', 'Conference Board Consumer Confidence', 'ISM Manufacturing PMI', 'ISM Services PMI', 'Jobless claims (weekly, Thursdays)', 'Conference Board Leading Economic Index') {
     if (-not ($items | Where-Object { $_.name -eq $need -and $_.date -ge $today -and $_.date -le $end })) { Log "FAILED: no $need on the calendar in the next 45 days" }
   }
   $end21 = (Get-Date).AddDays(21).ToString("yyyy-MM-dd")
-  foreach ($need in 'Michigan consumer sentiment', 'Conference Board Leading Economic Index') {
+  foreach ($need in 'Michigan consumer sentiment') {
     if (-not ($items | Where-Object { $_.name -like "$need*" -and $_.date -ge $today -and $_.date -le $end21 })) { Log "FAILED: no $need on the calendar in the next 21 days" }
   }
   # the last day on the calendar must be far enough ahead

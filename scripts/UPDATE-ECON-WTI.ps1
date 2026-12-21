@@ -10,6 +10,8 @@ $log = Join-Path $Out "update-log.txt"
 function Log($t) { Add-Content -Path $log -Value ("{0}  WTI: {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $t) }
 $name = "WTI crude oil, monthly average spot price"
 $url = 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RWTC&f=M'
+# the monthly average changes once a month: with last month already on file there is nothing to ask for (21 Dec 2026, EIA refused repeated requests)
+$lastMonth = (Get-Date).AddMonths(-1).ToString('yyyy-MM'); if (@(Import-Csv $csv | Where-Object { $_.Indicator -eq $name -and $_.ObservationDate -eq $lastMonth }).Count) { "UPDATE-ECON-WTI.ps1: Done. $lastMonth already on file."; exit 0 }
 try {
   $html = (Invoke-WebRequest -UseBasicParsing $url -Headers @{ 'User-Agent' = 'Mozilla/5.0' } -TimeoutSec 60).Content
   $t = [regex]::Replace($html, '(?s)<script.*?</script>|<style.*?</style>', ' ')

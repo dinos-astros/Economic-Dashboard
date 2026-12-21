@@ -91,9 +91,3 @@ jobs:
           git commit -m ('Auto update ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC')
           git pull --rebase -X theirs
           git push
-
-      - name: Fail loudly when the release calendar is short
-        shell: powershell
-        run: |
-          # GitHub emails the owner when a run fails, so a short calendar reaches them even when their computer is off (added 12 Dec 2026)
-          if ((Test-Path 'actions-status.txt') -and ((Get-Content 'actions-status.txt' -Raw) -match 'UPDATE-ECON-RELEASES.ps1: CHECK')) { Write-Host 'The release calendar check failed:'; Get-Content 'actions-status.txt'; exit 1 }

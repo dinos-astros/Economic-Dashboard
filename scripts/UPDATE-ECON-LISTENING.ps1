@@ -15,12 +15,12 @@ $shows = @(
   @{ show = "The Real Eisman Playbook (Steve Eisman)"; what = "Latest episode"; channel = "UCzQ2FFVe7m8yIgzXMZtlSjg"; page = "https://www.youtube.com/@RealEismanPlaybook/videos"; match = "The Weekly Wrap" },
   @{ show = "ARC Energy Research Institute podcast"; what = "Latest episode"; rss = "https://www.arcenergyinstitute.com/section/podcasts/feed/"; page = "https://www.arcenergyinstitute.com/section/podcasts/" },
   @{ show = "The Investor's Podcast (We Study Billionaires)"; what = "Latest episode"; rss = "https://feeds.megaphone.fm/PPLLC8974708240"; page = "https://podcasts.apple.com/us/podcast/the-investors-podcast-we-study-billionaires-the/id928933489" },
-  @{ show = "Schwab: Trading a Smaller Account"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trading a Smaller Account"; dropnames = $true; newest = $true },
-  @{ show = "Schwab: Trader Talk in Today's Market"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trader Talk in Today.s Market"; dropnames = $true; newest = $true }   # 15 Dec 2026, the owner: only these two Schwab classes on the page, the coach's name stays out of the title, no Schwab Coaching row
+  @{ show = "Schwab: Trading a Smaller Account"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trading a Smaller Account"; classTime = $true; playlist = "PL8a6s5nq1lPTl4QH-h71y1Z5KEePqtVgy"; dropnames = $true; newest = $true },
+  @{ show = "Schwab: Trader Talk in Today's Market"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trader Talk in Today.s Market"; classTime = $true; playlist = "PL8a6s5nq1lPTJln9DTy76o6Zi10yMvcSj"; dropnames = $true; newest = $true }   # 15 Dec 2026, the owner: only these two Schwab classes on the page, the coach's name stays out of the title, no Schwab Coaching row
 )
 
 function Invoke-WebRequest { param([string]$Uri, [switch]$UseBasicParsing, $Headers, [int]$TimeoutSec = 30) $e = $null; for ($t = 1; $t -le 4; $t++) { try { return (Microsoft.PowerShell.Utility\Invoke-WebRequest -Uri $Uri -UseBasicParsing -Headers $Headers -TimeoutSec $TimeoutSec) } catch { $e = $_; Start-Sleep -Seconds (3 * $t) } }; throw $e }   # 14 Dec 2026: retry 4 times, the owner wants ongoing failures minimized
-$items = @(); $failed = 0
+$items = @(); $failed = 0; $timed = @{}
 foreach ($s in $shows) {
   try {
     if ($s.rss) {
@@ -30,12 +30,19 @@ foreach ($s in $shows) {
       if ($it) { $utc = [DateTimeOffset]::Parse([string]$it.pubDate).UtcDateTime; $ct = [TimeZoneInfo]::ConvertTimeFromUtc($utc, $tz); $items += [ordered]@{ show = $s.show; what = $s.what; title = [string]$it.title; url = $(if ([string]$it.link) { [string]$it.link } else { $s.page }); page = $s.page; published = $utc.ToString("yyyy-MM-ddTHH:mm:ssZ"); central = $ct.ToString("yyyy-MM-dd HH:mm") } } else { $failed++ }
       continue
     }
-    $resp = Invoke-WebRequest -UseBasicParsing ("https://www.youtube.com/feeds/videos.xml?channel_id=" + $s.channel) -Headers $h -TimeoutSec 30
-    $ms = New-Object IO.MemoryStream; $resp.RawContentStream.Position = 0; $resp.RawContentStream.CopyTo($ms)
-    $raw = [Text.Encoding]::UTF8.GetString($ms.ToArray()).TrimStart([char]0xFEFF)
-    $x = [xml]$raw
+    # read the channel's newest uploads and, when the show has one, its own class list (21 Dec 2026: the channel posts so many videos that a class can drop off the 15 newest)
+    $feeds = @("channel_id=" + $s.channel); if ($s.playlist) { $feeds += "playlist_id=" + $s.playlist }
+    $entries = @()
+    foreach ($q in $feeds) {
+      try {
+        $resp = Invoke-WebRequest -UseBasicParsing ("https://www.youtube.com/feeds/videos.xml?" + $q) -Headers $h -TimeoutSec 30
+        $ms = New-Object IO.MemoryStream; $resp.RawContentStream.Position = 0; $resp.RawContentStream.CopyTo($ms)
+        $x = [xml]([Text.Encoding]::UTF8.GetString($ms.ToArray()).TrimStart([char]0xFEFF))
+        $entries += @($x.feed.entry)
+      } catch {}
+    }
     $pick = $null
-    foreach ($e in $x.feed.entry) {
+    foreach ($e in $entries) {
       $url = $e.link.href
       if ($url -match '/shorts/') { continue }
       if ($s.match -and ($e.title -notmatch $s.match)) { continue }
@@ -44,8 +51,24 @@ foreach ($s in $shows) {
       if ($s.newest) { if (-not $pick -or [DateTimeOffset]::Parse($e.published) -gt [DateTimeOffset]::Parse($pick.published)) { $pick = $e }; continue }
       $pick = $e; break
     }
+    # Schwab classes (21 Dec 2026, the owner: Smaller Account Mon and Wed 11 AM, Trader Talk Mon Wed Thu Fri 8:30 AM): show the time the class was on, not the time YouTube listed it, and only a class that has started
+    $when = $null
+    if ($s.classTime) {
+      $cands = @($entries | Where-Object { $_.link.href -notmatch '/shorts/' -and $_.title -match $s.match } | Sort-Object @{ e = { [DateTimeOffset]::Parse($_.published) } } -Descending | Group-Object { $_.link.href } | ForEach-Object { $_.Group[0] } | Select-Object -First 8)
+      $best = $null
+      foreach ($c in $cands) {
+        try {
+          $page = (Invoke-WebRequest -UseBasicParsing ([string]$c.link.href) -Headers $h -TimeoutSec 30).Content
+          $st = [regex]::Match($page, '"startTimestamp":"([^"]+)"').Groups[1].Value
+          if (-not $st) { continue }
+          $at = [DateTimeOffset]::Parse($st)
+          if ($at -le [DateTimeOffset]::Now -and (-not $when -or $at -gt $when)) { $best = $c; $when = $at }
+        } catch {}
+      }
+      if ($best) { $pick = $best; $timed[$s.show] = $true }
+    }
     if ($pick) {
-      $utc = [DateTimeOffset]::Parse($pick.published).UtcDateTime
+      $utc = if ($when) { $when.UtcDateTime } else { [DateTimeOffset]::Parse($pick.published).UtcDateTime }
       $ct = [TimeZoneInfo]::ConvertTimeFromUtc($utc, $tz)
       $items += [ordered]@{ show = $s.show; what = $s.what; title = $(if ($s.dropnames) { [string]($pick.title -replace '^(.*?)\s*\|\s*[A-Z][A-Za-z.]+ [A-Z][A-Za-z.]+( & [A-Z][A-Za-z.]+ [A-Z][A-Za-z.]+)*\s*\|\s*', '$1 | ') } else { [string]$pick.title }); url = [string]$pick.link.href; page = $s.page; published = $utc.ToString("yyyy-MM-ddTHH:mm:ssZ"); central = $ct.ToString("yyyy-MM-dd HH:mm") }
     } else { $failed++ }
@@ -66,6 +89,8 @@ foreach ($s in $shows) {
   $name = $s.show
   $n = $null
   foreach ($c in $items) { if ($c.show -eq $name) { $n = $c; break } }
+  if ($n -and $s.newest -and $prev.ContainsKey($name) -and [string]$prev[$name].url -ne $n.url -and [string]::CompareOrdinal([string]$prev[$name].published, $n.published) -gt 0) { $n = $null }
+  if ($n -and $s.classTime -and -not $timed[$name] -and $prev.ContainsKey($name) -and [string]$prev[$name].url -eq $n.url) { $n.published = [string]$prev[$name].published; $n.central = [string]$prev[$name].central }
   if ($n) { $final += $n }
   elseif ($prev.ContainsKey($name)) {
     $o = $prev[$name]
@@ -73,6 +98,15 @@ foreach ($s in $shows) {
   }
 }
 
+# a class that has dropped off both lists keeps its row, so read its start time from its own video (21 Dec 2026)
+foreach ($row in $final) {
+  $s = $shows | Where-Object { $_.show -eq $row.show } | Select-Object -First 1
+  if (-not $s.classTime -or $timed[$row.show]) { continue }
+  try {
+    $st = [regex]::Match((Invoke-WebRequest -UseBasicParsing $row.url -Headers $h -TimeoutSec 30).Content, '"startTimestamp":"([^"]+)"').Groups[1].Value
+    if ($st -and [DateTimeOffset]::Parse($st) -le [DateTimeOffset]::Now) { $u = [DateTimeOffset]::Parse($st).UtcDateTime; $row.published = $u.ToString("yyyy-MM-ddTHH:mm:ssZ"); $row.central = [TimeZoneInfo]::ConvertTimeFromUtc($u, $tz).ToString("yyyy-MM-dd HH:mm") }
+  } catch {}
+}
 if ($final.Count -gt 0) {
   $json = ([ordered]@{ generated = (Get-Date).ToString("yyyy-MM-dd HH:mm"); items = $final } | ConvertTo-Json -Depth 5 -Compress)
   [IO.File]::WriteAllText((Join-Path $Out "listening.js"), "window.LISTEN = " + $json + ";", (New-Object Text.UTF8Encoding($false)))
