@@ -95,7 +95,7 @@ try {
       $mon = $m.Groups[1].Value
       Set-Reading 'Conference Board Leading Economic Index' $ym $v "Preliminary. From the $mon release" $lei
       Set-Reading 'Leading Economic Index, release date' $rd.ToString("yyyy-MM-dd") '' ("The release for the $mon figure") $lei
-      $g = [regex]::Match($t, 'LEI ([A-Za-z]+) by ([\d.]+)% between (\w+) and (\w+) (20\d\d)')
+      $g = [regex]::Match($t, 'LEI (?:was )?([A-Za-z]+) (?:by )?([\d.]+)% between (\w+) and (\w+) (20\d\d)')
       if ($g.Success) { $six = [double]$g.Groups[2].Value; if ($g.Groups[1].Value -match $fall -or $g.Groups[1].Value -match 'contract') { $six = -$six }
         Set-Reading 'Leading Economic Index, six-month growth (yearly pace)' $ym ([math]::Round($six * 2, 1)) ("The release says the LEI $($g.Groups[1].Value) $($g.Groups[2].Value)% between $($g.Groups[3].Value) and $($g.Groups[4].Value) $($g.Groups[5].Value). Doubled here to a yearly pace") $lei }
       else { "UPDATE-ECON-FREE.ps1: FAILED LEI six month growth not found in the release" }
