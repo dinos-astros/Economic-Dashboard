@@ -19,7 +19,8 @@ $shows = @(
   @{ show = "Schwab: Trader Talk in Today's Market"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trader Talk in Today.s Market"; classTime = $true; playlist = "PL8a6s5nq1lPTJln9DTy76o6Zi10yMvcSj"; dropnames = $true; newest = $true }   # 15 Dec 2026, the owner: only these two Schwab classes on the page, the coach's name stays out of the title, no Schwab Coaching row
 )
 
-function Invoke-WebRequest { param([string]$Uri, [switch]$UseBasicParsing, $Headers, [int]$TimeoutSec = 30) $e = $null; for ($t = 1; $t -le 4; $t++) { try { return (Microsoft.PowerShell.Utility\Invoke-WebRequest -Uri $Uri -UseBasicParsing -Headers $Headers -TimeoutSec $TimeoutSec) } catch { $e = $_; Start-Sleep -Seconds (3 * $t) } }; throw $e }   # 14 Dec 2026: retry 4 times, the owner wants ongoing failures minimized
+$clock = [Diagnostics.Stopwatch]::StartNew()   # 23 Dec 2026: the cloud job stops a script at 3 minutes and then nothing is written, so after 80 seconds each address gets one short try
+function Invoke-WebRequest { param([string]$Uri, [switch]$UseBasicParsing, $Headers, [int]$TimeoutSec = 30) $e = $null; $tries = 4; if ($clock.Elapsed.TotalSeconds -gt 80) { $tries = 1; $TimeoutSec = 8 }; for ($t = 1; $t -le $tries; $t++) { try { return (Microsoft.PowerShell.Utility\Invoke-WebRequest -Uri $Uri -UseBasicParsing -Headers $Headers -TimeoutSec $TimeoutSec) } catch { $e = $_; if ($t -lt $tries -and $clock.Elapsed.TotalSeconds -le 80) { Start-Sleep -Seconds (3 * $t) } else { break } } }; throw $e }   # 14 Dec 2026: retry 4 times, the owner wants ongoing failures minimized
 $items = @(); $failed = 0; $timed = @{}
 foreach ($s in $shows) {
   try {

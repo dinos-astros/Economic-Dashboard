@@ -139,7 +139,10 @@ try {
   foreach ($k in 0..90) {
     $d = (Get-Date).Date.AddDays($k)
     if ($d.DayOfWeek -ne 'Thursday') { continue }
-    $rd = if (Holiday $d) { $d.AddDays(-1) } else { $d }
+    # 23 Dec 2026: the Labor Department also released on Wednesday when Thursday was Christmas Eve, so the Thursday entry is moved, not doubled
+    $moved = (Holiday $d) -or ($d.Month -eq 12 -and $d.Day -eq 24)
+    $rd = if ($moved) { $d.AddDays(-1) } else { $d }
+    if ($moved) { $items = @($items | Where-Object { -not ($_.name -eq $claims -and $_.date -eq $d.ToString("yyyy-MM-dd")) }) }
     $rs = $rd.ToString("yyyy-MM-dd")
     if (-not ($items | Where-Object { $_.name -eq $claims -and $_.date -eq $rs })) { $items = @($items) + (Entry $rs "07:30" $claims 'FRED' 'https://www.dol.gov/ui/data.pdf') }
   }
