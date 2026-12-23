@@ -8,6 +8,7 @@ name: Sell off watch
 # At the end of every run it commits the day's log as sell-off-day-log.txt, so the owner's assistant can read each morning what ran and what it saw.
 # Source copy lives with the owner's scripts. PUBLISH-ECON-SITE.ps1 copies it here, with personal details removed.
 
+# 23 Dec 2026: no run had started by noon; this line was added to start the day's watch through the push trigger.
 on:
   schedule:
     - cron: '15 8 * * 1-5'
