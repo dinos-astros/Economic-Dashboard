@@ -1,16 +1,2 @@
-2026-12-24 13:56 CT  watcher started (event schedule)
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
-2026-12-24 12:00 CT  signs 1 (volume)  SPY 0.73%  QQQ 0.49%  pace 0.65x/1.58x
+2026-12-24 15:07 CT  watcher started (event schedule)
 2026-12-24 15:07 CT  watcher ended
