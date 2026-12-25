@@ -5,5 +5,5 @@ UPDATE-ECON-MARKET.ps1: ok
 UPDATE-ECON-SENTIMENT.ps1: ok
 UPDATE-ECON-CRUDE.ps1: ok
 UPDATE-ECON-LISTENING.ps1: CHECK
-    UPDATE-ECON-LISTENING.ps1: FAILED to read 3 of 6 shows (kept the reading): The Real Eisman Playbook (Steve Eisman); Schwab: Trading a Smaller Account; Schwab: Trader Talk in Today's Market
+    UPDATE-ECON-LISTENING.ps1: FAILED to read 1 of 6 shows (kept the reading): The Investor's Podcast (We Study Billionaires)
 UPDATE-ECON-GOLD.ps1: ok
