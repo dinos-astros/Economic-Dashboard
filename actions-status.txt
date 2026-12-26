@@ -6,3 +6,13 @@ UPDATE-ECON-SENTIMENT.ps1: ok
 UPDATE-ECON-CRUDE.ps1: ok
 UPDATE-ECON-LISTENING.ps1: ok
 UPDATE-ECON-GOLD.ps1: ok
+UPDATE-ECON-BLS.ps1: ok
+UPDATE-ECON-WTI.ps1: ok
+UPDATE-ECON-ISM.ps1: ok
+UPDATE-ECON-GDP.ps1: ok
+UPDATE-ECON-FOMC.ps1: ok
+UPDATE-ECON-APARTMENT.ps1: ok
+UPDATE-ECON-FREE.ps1: CHECK
+    NOTE: Permits sat :: ok=True stale=True :: Did not answer, so this shows the last saved data. Retrieving the COM class factory for component with CLSID {00000000-0000-0000-0000-000000000000} failed du
+UPDATE-ECON-MONTHLY.ps1: ok
+UPDATE-ECON-RELEASES.ps1: ok
