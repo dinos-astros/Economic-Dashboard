@@ -11,6 +11,11 @@ name: Sell off watch
 # 23 Dec 2026: no run had started by noon; this line was added to start the day's watch through the push trigger.
 on:
   schedule:
+    # 28 Dec 2026: GitHub started the morning runs hours late, so two earlier starts were added. A later start waits in line and takes over when the earlier job ends.
+    - cron: '30 5 * * 1-5'
+      timezone: 'America/Chicago'
+    - cron: '0 7 * * 1-5'
+      timezone: 'America/Chicago'
     - cron: '15 8 * * 1-5'
       timezone: 'America/Chicago'
     - cron: '35 8 * * 1-5'
