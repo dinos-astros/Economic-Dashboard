@@ -733,7 +733,7 @@
       mrow('Sell off: breadth', pct2(sellSigns().a) + ' (both must be -0.75% or worse)', pct2(sellSigns().b) + ' (both must be -0.75% or worse)', sellSigns().breadth) +
       mrow('Sell off: volume', sellSigns().ps.toFixed(2) + ' times the 20 day average (needs 1.3 times)', sellSigns().pq.toFixed(2) + ' times the 20 day average (needs 1.3 times)', sellSigns().volume) +
       mrow('Sell off: fear', 'VIX ' + pct1(sellSigns().vx) + ' on the day (needs +10%)', 'VIX ' + pct1(sellSigns().vx) + ' on the day (needs +10%)', sellSigns().fear) +
-      soRulesHtml +
+      (soRulesHtml || '') +
       '</div></details>';
     var SO = (typeof SELLOFF !== 'undefined' && SELLOFF) ? SELLOFF : { active: null, alerts: [] };
     var soWD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], soMON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
