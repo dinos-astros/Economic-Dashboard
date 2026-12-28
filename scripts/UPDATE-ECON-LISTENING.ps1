@@ -15,14 +15,14 @@ $shows = @(
   @{ show = "The Real Eisman Playbook (Steve Eisman)"; what = "Latest episode"; channel = "UCzQ2FFVe7m8yIgzXMZtlSjg"; page = "https://www.youtube.com/@RealEismanPlaybook/videos"; match = "The Weekly Wrap" },
   @{ show = "ARC Energy Research Institute podcast"; what = "Latest episode"; rss = "https://www.arcenergyinstitute.com/section/podcasts/feed/"; page = "https://www.arcenergyinstitute.com/section/podcasts/" },
   @{ show = "The Investor's Podcast (We Study Billionaires)"; what = "Latest episode"; rss = "https://feeds.megaphone.fm/PPLLC8974708240"; page = "https://podcasts.apple.com/us/podcast/the-investors-podcast-we-study-billionaires-the/id928933489" },
-  @{ show = "Schwab: Trading a Smaller Account"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trading a Smaller Account"; classTime = $true; playlist = "PL8a6s5nq1lPTl4QH-h71y1Z5KEePqtVgy"; dropnames = $true; newest = $true },
-  @{ show = "Schwab: Trader Talk in Today's Market"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trader Talk in Today.s Market"; classTime = $true; playlist = "PL8a6s5nq1lPTJln9DTy76o6Zi10yMvcSj"; dropnames = $true; newest = $true }   # 15 Dec 2026, the owner: only these two Schwab classes on the page, the coach's name stays out of the title, no Schwab Coaching row
+  @{ show = "Schwab: Trading a Smaller Account"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trading a Smaller Account"; classTime = $true; at = "11:00"; days = @('Monday','Wednesday'); playlist = "PL8a6s5nq1lPTl4QH-h71y1Z5KEePqtVgy"; dropnames = $true; newest = $true },
+  @{ show = "Schwab: Trader Talk in Today's Market"; what = "Latest session"; channel = "UCRKoXeObvJ1BtjHFAMEaXFw"; page = "https://www.youtube.com/@TraderTalksWebcasts"; match = "Trader Talk in Today.s Market"; classTime = $true; at = "08:30"; days = @('Monday','Wednesday','Thursday','Friday'); playlist = "PL8a6s5nq1lPTJln9DTy76o6Zi10yMvcSj"; dropnames = $true; newest = $true }   # 15 Dec 2026, the owner: only these two Schwab classes on the page, the coach's name stays out of the title, no Schwab Coaching row
 )
 
 $clock = [Diagnostics.Stopwatch]::StartNew()   # 23 Dec 2026: the cloud job stops a script at 3 minutes and then nothing is written, so after 80 seconds each address gets one short try
 function Invoke-WebRequest { param([string]$Uri, [switch]$UseBasicParsing, $Headers, [int]$TimeoutSec = 30) $e = $null; $tries = 4; if ($clock.Elapsed.TotalSeconds -gt 80) { $tries = 1; $TimeoutSec = 8 }; for ($t = 1; $t -le $tries; $t++) { try { return (Microsoft.PowerShell.Utility\Invoke-WebRequest -Uri $Uri -UseBasicParsing -Headers $Headers -TimeoutSec $TimeoutSec) } catch { $e = $_; if ($t -lt $tries -and $clock.Elapsed.TotalSeconds -le 80) { Start-Sleep -Seconds (3 * $t) } else { break } } }; throw $e }   # 14 Dec 2026: retry 4 times, the owner wants ongoing failures minimized
 $items = @(); $failed = 0; $timed = @{}
-foreach ($s in $shows) {
+foreach ($s in ($shows | Sort-Object { -not $_.rss })) {   # 28 Dec 2026: the two podcast feeds are read first, so slow YouTube calls cannot use up their time (the cloud job missed TIP872)
   try {
     if ($s.rss) {
       $rr = Invoke-WebRequest -UseBasicParsing $s.rss -Headers $h -TimeoutSec 30
@@ -92,6 +92,14 @@ foreach ($s in $shows) {
   foreach ($c in $items) { if ($c.show -eq $name) { $n = $c; break } }
   if ($n -and $s.newest -and $prev.ContainsKey($name) -and [string]$prev[$name].url -ne $n.url -and [string]::CompareOrdinal([string]$prev[$name].published, $n.published) -gt 0) { $n = $null }
   if ($n -and $s.classTime -and -not $timed[$name] -and $prev.ContainsKey($name) -and [string]$prev[$name].url -eq $n.url) { $n.published = [string]$prev[$name].published; $n.central = [string]$prev[$name].central }
+  # 28 Dec 2026: when the video's own start time cannot be read (YouTube refuses the cloud job), a new class shows its scheduled time (the owner, 21 Dec), never the posting time
+  elseif ($n -and $s.classTime -and -not $timed[$name]) {
+    $posted = [datetime]$n.central
+    foreach ($i in 0..7) {
+      $slot = $posted.Date.AddDays(-$i).Add([TimeSpan]$s.at)
+      if (($s.days -contains [string]$slot.DayOfWeek) -and $slot -le $posted) { $n.central = $slot.ToString("yyyy-MM-dd HH:mm"); $n.published = [TimeZoneInfo]::ConvertTimeToUtc($slot, $tz).ToString("yyyy-MM-ddTHH:mm:ssZ"); break }
+    }
+  }
   if ($n) { $final += $n }
   elseif ($prev.ContainsKey($name)) {
     $o = $prev[$name]

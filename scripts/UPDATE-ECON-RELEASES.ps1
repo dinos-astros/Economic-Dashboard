@@ -171,8 +171,27 @@ try {
   $nl = @(Import-Csv (Join-Path (Split-Path $file) "manual-readings.csv") -ErrorAction SilentlyContinue | Where-Object { $_.Indicator -eq "Leading Economic Index, next release" } | Sort-Object ObservationDate | Select-Object -Last 1)
   if ($nl.Count -and $nl[0].ObservationDate -ge $todayS) { $ln = "Conference Board Leading Economic Index"; $items = @($items | Where-Object { -not ($_.name -eq $ln -and $_.date.StartsWith($nl[0].ObservationDate.Substring(0, 7))) }) + (Entry $nl[0].ObservationDate "09:00" $ln "Conference Board" "https://www.conference-board.org/topics/us-leading-indicators") }
 
+  # Fed rate decisions from the Federal Reserve's own meeting calendar (added 28 Dec 2026: they were typed by hand and 27 Jan was missing). The decision is the second day at 2 PM Eastern, 1 PM Central.
+  try {
+    $fp = (Invoke-WebRequest -UseBasicParsing "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" -UserAgent $ua -TimeoutSec 60).Content
+    $ft = ([regex]::Replace($fp, '<[^>]+>', ' ')) -replace '\s+', ' '
+    $nFed = 0
+    foreach ($yr in (Get-Date).Year, ((Get-Date).Year + 1)) {
+      $sec = [regex]::Match($ft, "$yr FOMC Meetings(.*?)(\d{4} FOMC Meetings|Note:|Last Update|$)").Groups[1].Value
+      foreach ($m in [regex]::Matches($sec, '\b(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})-(\d{1,2})\b')) {
+        $md = [datetime]::ParseExact("$($m.Groups[1].Value) $($m.Groups[3].Value) $yr", 'MMMM d yyyy', [Globalization.CultureInfo]::InvariantCulture)
+        if ($md.Date -lt (Get-Date).Date -or $md -gt (Get-Date).AddDays(100)) { continue }
+        $ds = $md.ToString("yyyy-MM-dd")
+        $label = "Fed rate decision (FOMC, {0} {1}-{2})" -f $md.ToString('MMM', [Globalization.CultureInfo]::InvariantCulture), $m.Groups[2].Value, $m.Groups[3].Value
+        $items = @($items | Where-Object { -not ($_.name -like 'Fed rate decision*' -and $_.date -eq $ds) }) + (Entry $ds "13:00" $label "Federal Reserve" "https://www.federalreserve.gov/newsevents/pressreleases.htm"); $nFed++
+      }
+    }
+    Log "Federal Reserve calendar: $nFed rate decisions in the next 100 days"
+    if ($nFed -eq 0) { Log "FAILED: no Fed rate decision read from the Federal Reserve calendar" }
+  } catch { Log "FAILED: Federal Reserve calendar $($_.Exception.Message)" }
+
   $items = @($items | Sort-Object date, at, name)
-  $out =($head -join "`r`n") + "`r`n" + (($items | ForEach-Object { $_.line }) -join ",`r`n") + "`r`n];`r`n"
+  $out=($head -join "`r`n") + "`r`n" + (($items | ForEach-Object { $_.line }) -join ",`r`n") + "`r`n];`r`n"
   [IO.File]::WriteAllText($file, $out, (New-Object Text.UTF8Encoding $true))
 
   # the check she asked for: the main reports must be on the calendar for the next 45 days
