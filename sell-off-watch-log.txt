@@ -1,0 +1,42 @@
+2026-12-30 08:32 CT  watcher started (event push)
+2026-12-30 08:32 CT  signs 0 (none)  SPY 0.07%  QQQ 0.37%  pace 0.59x/0.59x
+2026-12-30 08:37 CT  signs 0 (none)  SPY -0.02%  QQQ 0.10%  pace 0.63x/0.67x
+2026-12-30 08:42 CT  signs 0 (none)  SPY -0.01%  QQQ 0.10%  pace 0.58x/0.64x
+2026-12-30 08:47 CT  signs 0 (none)  SPY 0.08%  QQQ 0.40%  pace 0.60x/0.69x
+2026-12-30 08:52 CT  signs 0 (none)  SPY -0.03%  QQQ 0.26%  pace 0.63x/0.69x
+2026-12-30 08:57 CT  signs 0 (none)  SPY 0.01%  QQQ 0.36%  pace 0.68x/0.69x
+2026-12-30 09:02 CT  signs 0 (none)  SPY -0.08%  QQQ 0.27%  pace 0.67x/0.67x
+2026-12-30 09:07 CT  signs 1 (volume)  SPY -0.05%  QQQ 0.24%  pace 0.68x/1.30x
+2026-12-30 09:12 CT  signs 0 (none)  SPY -0.05%  QQQ 0.21%  pace 0.67x/1.14x
+2026-12-30 09:17 CT  signs 0 (none)  SPY 0.01%  QQQ 0.27%  pace 0.66x/1.09x
+2026-12-30 09:22 CT  signs 0 (none)  SPY 0.03%  QQQ 0.28%  pace 0.65x/1.05x
+2026-12-30 09:27 CT  signs 0 (none)  SPY -0.06%  QQQ 0.22%  pace 0.65x/1.01x
+2026-12-30 09:32 CT  signs 0 (none)  SPY -0.21%  QQQ -0.04%  pace 0.68x/1.00x
+2026-12-30 09:37 CT  signs 0 (none)  SPY -0.39%  QQQ -0.36%  pace 0.72x/1.02x
+2026-12-30 09:42 CT  signs 0 (none)  SPY -0.37%  QQQ -0.31%  pace 0.79x/1.05x
+2026-12-30 09:47 CT  signs 0 (none)  SPY -0.36%  QQQ -0.28%  pace 0.81x/1.06x
+2026-12-30 09:52 CT  signs 0 (none)  SPY -0.32%  QQQ -0.13%  pace 0.86x/1.05x
+2026-12-30 09:57 CT  signs 0 (none)  SPY -0.37%  QQQ -0.28%  pace 0.90x/1.08x
+2026-12-30 10:02 CT  signs 0 (none)  SPY -0.38%  QQQ -0.28%  pace 0.85x/1.07x
+2026-12-30 10:07 CT  signs 0 (none)  SPY -0.43%  QQQ -0.34%  pace 0.90x/1.06x
+2026-12-30 10:12 CT  signs 0 (none)  SPY -0.49%  QQQ -0.42%  pace 0.92x/1.07x
+2026-12-30 10:17 CT  signs 0 (none)  SPY -0.49%  QQQ -0.42%  pace 0.92x/1.07x
+2026-12-30 10:22 CT  signs 0 (none)  SPY -0.52%  QQQ -0.46%  pace 0.92x/1.06x
+2026-12-30 10:27 CT  signs 0 (none)  SPY -0.57%  QQQ -0.48%  pace 0.93x/1.06x
+2026-12-30 10:32 CT  signs 0 (none)  SPY -0.60%  QQQ -0.50%  pace 0.95x/1.07x
+2026-12-30 10:37 CT  signs 0 (none)  SPY -0.60%  QQQ -0.48%  pace 0.95x/1.07x
+2026-12-30 10:42 CT  signs 0 (none)  SPY -0.62%  QQQ -0.56%  pace 0.94x/1.06x
+2026-12-30 10:47 CT  signs 0 (none)  SPY -0.67%  QQQ -0.59%  pace 0.94x/1.07x
+2026-12-30 10:52 CT  signs 0 (none)  SPY -0.60%  QQQ -0.45%  pace 0.97x/1.07x
+2026-12-30 10:57 CT  signs 0 (none)  SPY -0.61%  QQQ -0.47%  pace 0.96x/1.05x
+2026-12-30 11:02 CT  signs 0 (none)  SPY -0.65%  QQQ -0.54%  pace 0.95x/1.03x
+2026-12-30 11:08 CT  signs 0 (none)  SPY -0.68%  QQQ -0.58%  pace 0.95x/1.03x
+2026-12-30 11:13 CT  signs 0 (none)  SPY -0.65%  QQQ -0.52%  pace 0.94x/1.02x
+2026-12-30 11:18 CT  signs 0 (none)  SPY -0.61%  QQQ -0.45%  pace 0.94x/1.02x
+2026-12-30 11:23 CT  signs 0 (none)  SPY -0.60%  QQQ -0.44%  pace 0.97x/1.02x
+2026-12-30 11:28 CT  signs 1 (volume)  SPY -0.62%  QQQ -0.48%  pace 2.72x/1.02x
+2026-12-30 11:33 CT  signs 1 (volume)  SPY -0.64%  QQQ -0.50%  pace 2.69x/1.01x
+2026-12-30 11:38 CT  signs 1 (volume)  SPY -0.66%  QQQ -0.50%  pace 3.55x/1.00x
+2026-12-30 11:43 CT  signs 1 (volume)  SPY -0.72%  QQQ -0.63%  pace 3.46x/0.83x
+2026-12-30 11:48 CT  signs 2 (volume, leg)  SPY -0.76%  QQQ -0.68%  pace 3.42x/0.83x
+2026-12-30 11:48 CT  ALERT shown
