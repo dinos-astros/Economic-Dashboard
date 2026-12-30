@@ -1,2 +1,72 @@
-2026-12-29 19:12 CT  watcher started (event schedule)
-2026-12-29 19:12 CT  watcher ended
+2026-12-30 08:32 CT  watcher started (event push)
+2026-12-30 08:32 CT  signs 0 (none)  SPY 0.07%  QQQ 0.37%  pace 0.59x/0.59x
+2026-12-30 08:37 CT  signs 0 (none)  SPY -0.02%  QQQ 0.10%  pace 0.63x/0.67x
+2026-12-30 08:42 CT  signs 0 (none)  SPY -0.01%  QQQ 0.10%  pace 0.58x/0.64x
+2026-12-30 08:47 CT  signs 0 (none)  SPY 0.08%  QQQ 0.40%  pace 0.60x/0.69x
+2026-12-30 08:52 CT  signs 0 (none)  SPY -0.03%  QQQ 0.26%  pace 0.63x/0.69x
+2026-12-30 08:57 CT  signs 0 (none)  SPY 0.01%  QQQ 0.36%  pace 0.68x/0.69x
+2026-12-30 09:02 CT  signs 0 (none)  SPY -0.08%  QQQ 0.27%  pace 0.67x/0.67x
+2026-12-30 09:07 CT  signs 1 (volume)  SPY -0.05%  QQQ 0.24%  pace 0.68x/1.30x
+2026-12-30 09:12 CT  signs 0 (none)  SPY -0.05%  QQQ 0.21%  pace 0.67x/1.14x
+2026-12-30 09:17 CT  signs 0 (none)  SPY 0.01%  QQQ 0.27%  pace 0.66x/1.09x
+2026-12-30 09:22 CT  signs 0 (none)  SPY 0.03%  QQQ 0.28%  pace 0.65x/1.05x
+2026-12-30 09:27 CT  signs 0 (none)  SPY -0.06%  QQQ 0.22%  pace 0.65x/1.01x
+2026-12-30 09:32 CT  signs 0 (none)  SPY -0.21%  QQQ -0.04%  pace 0.68x/1.00x
+2026-12-30 09:37 CT  signs 0 (none)  SPY -0.39%  QQQ -0.36%  pace 0.72x/1.02x
+2026-12-30 09:42 CT  signs 0 (none)  SPY -0.37%  QQQ -0.31%  pace 0.79x/1.05x
+2026-12-30 09:47 CT  signs 0 (none)  SPY -0.36%  QQQ -0.28%  pace 0.81x/1.06x
+2026-12-30 09:52 CT  signs 0 (none)  SPY -0.32%  QQQ -0.13%  pace 0.86x/1.05x
+2026-12-30 09:57 CT  signs 0 (none)  SPY -0.37%  QQQ -0.28%  pace 0.90x/1.08x
+2026-12-30 10:02 CT  signs 0 (none)  SPY -0.38%  QQQ -0.28%  pace 0.85x/1.07x
+2026-12-30 10:07 CT  signs 0 (none)  SPY -0.43%  QQQ -0.34%  pace 0.90x/1.06x
+2026-12-30 10:12 CT  signs 0 (none)  SPY -0.49%  QQQ -0.42%  pace 0.92x/1.07x
+2026-12-30 10:17 CT  signs 0 (none)  SPY -0.49%  QQQ -0.42%  pace 0.92x/1.07x
+2026-12-30 10:22 CT  signs 0 (none)  SPY -0.52%  QQQ -0.46%  pace 0.92x/1.06x
+2026-12-30 10:27 CT  signs 0 (none)  SPY -0.57%  QQQ -0.48%  pace 0.93x/1.06x
+2026-12-30 10:32 CT  signs 0 (none)  SPY -0.60%  QQQ -0.50%  pace 0.95x/1.07x
+2026-12-30 10:37 CT  signs 0 (none)  SPY -0.60%  QQQ -0.48%  pace 0.95x/1.07x
+2026-12-30 10:42 CT  signs 0 (none)  SPY -0.62%  QQQ -0.56%  pace 0.94x/1.06x
+2026-12-30 10:47 CT  signs 0 (none)  SPY -0.67%  QQQ -0.59%  pace 0.94x/1.07x
+2026-12-30 10:52 CT  signs 0 (none)  SPY -0.60%  QQQ -0.45%  pace 0.97x/1.07x
+2026-12-30 10:57 CT  signs 0 (none)  SPY -0.61%  QQQ -0.47%  pace 0.96x/1.05x
+2026-12-30 11:02 CT  signs 0 (none)  SPY -0.65%  QQQ -0.54%  pace 0.95x/1.03x
+2026-12-30 11:08 CT  signs 0 (none)  SPY -0.68%  QQQ -0.58%  pace 0.95x/1.03x
+2026-12-30 11:13 CT  signs 0 (none)  SPY -0.65%  QQQ -0.52%  pace 0.94x/1.02x
+2026-12-30 11:18 CT  signs 0 (none)  SPY -0.61%  QQQ -0.45%  pace 0.94x/1.02x
+2026-12-30 11:23 CT  signs 0 (none)  SPY -0.60%  QQQ -0.44%  pace 0.97x/1.02x
+2026-12-30 11:28 CT  signs 1 (volume)  SPY -0.62%  QQQ -0.48%  pace 2.72x/1.02x
+2026-12-30 11:33 CT  signs 1 (volume)  SPY -0.64%  QQQ -0.50%  pace 2.69x/1.01x
+2026-12-30 11:38 CT  signs 1 (volume)  SPY -0.66%  QQQ -0.50%  pace 3.55x/1.00x
+2026-12-30 11:43 CT  signs 1 (volume)  SPY -0.72%  QQQ -0.63%  pace 3.46x/0.83x
+2026-12-30 11:48 CT  signs 2 (volume, leg)  SPY -0.76%  QQQ -0.68%  pace 3.42x/0.83x
+2026-12-30 11:48 CT  ALERT shown
+2026-12-30 11:53 CT  signs 3 (breadth, volume, leg)  SPY -0.85%  QQQ -0.80%  pace 3.40x/0.84x
+2026-12-30 11:58 CT  signs 3 (breadth, volume, leg)  SPY -0.85%  QQQ -0.81%  pace 3.39x/1.48x
+2026-12-30 12:03 CT  signs 3 (breadth, volume, leg)  SPY -0.80%  QQQ -0.77%  pace 3.39x/1.48x
+2026-12-30 12:08 CT  signs 3 (breadth, volume, leg)  SPY -0.81%  QQQ -0.79%  pace 4.33x/1.48x
+2026-12-30 12:13 CT  signs 3 (breadth, volume, leg)  SPY -0.91%  QQQ -0.97%  pace 4.32x/1.48x
+2026-12-30 12:18 CT  signs 3 (breadth, volume, leg)  SPY -0.90%  QQQ -0.89%  pace 4.28x/1.48x
+2026-12-30 12:23 CT  signs 3 (breadth, volume, leg)  SPY -0.87%  QQQ -0.83%  pace 4.26x/1.49x
+2026-12-30 12:28 CT  signs 3 (breadth, volume, leg)  SPY -0.86%  QQQ -0.81%  pace 4.21x/1.50x
+2026-12-30 12:33 CT  signs 3 (breadth, volume, leg)  SPY -0.84%  QQQ -0.79%  pace 4.14x/1.49x
+2026-12-30 12:38 CT  signs 3 (breadth, volume, leg)  SPY -0.86%  QQQ -0.85%  pace 4.09x/1.48x
+2026-12-30 12:43 CT  signs 3 (breadth, volume, leg)  SPY -0.85%  QQQ -0.82%  pace 4.04x/1.51x
+2026-12-30 12:48 CT  signs 3 (breadth, volume, leg)  SPY -0.92%  QQQ -0.93%  pace 4.00x/1.51x
+2026-12-30 12:53 CT  signs 3 (breadth, volume, leg)  SPY -0.96%  QQQ -0.96%  pace 3.96x/1.51x
+2026-12-30 12:58 CT  signs 4 (size, breadth, volume, leg)  SPY -1.01%  QQQ -0.99%  pace 3.94x/1.51x
+2026-12-30 13:03 CT  signs 3 (breadth, volume, leg)  SPY -0.99%  QQQ -0.98%  pace 3.86x/1.53x
+2026-12-30 13:08 CT  signs 4 (size, breadth, volume, leg)  SPY -1.00%  QQQ -1.00%  pace 3.83x/1.53x
+2026-12-30 13:13 CT  signs 4 (size, breadth, volume, leg)  SPY -1.05%  QQQ -1.05%  pace 3.80x/1.52x
+2026-12-30 13:18 CT  signs 4 (size, breadth, volume, leg)  SPY -1.04%  QQQ -1.02%  pace 3.78x/1.52x
+2026-12-30 13:23 CT  signs 4 (size, breadth, volume, leg)  SPY -1.17%  QQQ -1.20%  pace 3.75x/1.52x
+2026-12-30 13:28 CT  signs 4 (size, breadth, volume, leg)  SPY -1.19%  QQQ -1.24%  pace 3.72x/1.53x
+2026-12-30 13:33 CT  signs 4 (size, breadth, volume, leg)  SPY -1.19%  QQQ -1.26%  pace 3.70x/1.52x
+2026-12-30 13:38 CT  signs 5 (size, breadth, volume, fear, leg)  SPY -1.23%  QQQ -1.31%  pace 3.66x/1.53x
+2026-12-30 13:43 CT  signs 5 (size, breadth, volume, fear, leg)  SPY -1.16%  QQQ -1.20%  pace 3.64x/1.52x
+2026-12-30 13:48 CT  signs 5 (size, breadth, volume, fear, leg)  SPY -1.08%  QQQ -1.10%  pace 3.61x/1.54x
+2026-12-30 13:53 CT  signs 5 (size, breadth, volume, fear, leg)  SPY -1.06%  QQQ -1.05%  pace 3.59x/1.54x
+2026-12-30 13:58 CT  signs 5 (size, breadth, volume, fear, leg)  SPY -1.08%  QQQ -1.07%  pace 3.57x/1.50x
+2026-12-30 14:03 CT  signs 5 (size, breadth, volume, fear, leg)  SPY -1.11%  QQQ -1.10%  pace 3.55x/1.50x
+2026-12-30 14:08 CT  signs 5 (size, breadth, volume, fear, leg)  SPY -1.21%  QQQ -1.23%  pace 3.51x/1.50x
+2026-12-30 14:14 CT  signs 5 (size, breadth, volume, fear, leg)  SPY -1.15%  QQQ -1.15%  pace 3.50x/1.50x
+2026-12-30 14:19 CT  watcher ended
