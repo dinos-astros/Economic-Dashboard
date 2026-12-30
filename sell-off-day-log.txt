@@ -82,4 +82,5 @@
 2026-12-30 14:59 CT  signs 2 (volume, leg)  SPY -0.80%  QQQ -0.67%  pace 3.03x/1.47x
 2026-12-30 15:00 CT  signs 2 (volume, leg)  SPY -0.88%  QQQ -0.75%  pace 3.09x/1.50x
 2026-12-30 15:00 CT  sell off ended 15:00 (recorded at the bell)
-2026-12-30 15:09 CT  watcher ended
+2026-12-30 15:12 CT  watcher started (event schedule)
+2026-12-30 15:12 CT  watcher ended
