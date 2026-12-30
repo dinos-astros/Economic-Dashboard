@@ -20,7 +20,19 @@ $shows = @(
 )
 
 $clock = [Diagnostics.Stopwatch]::StartNew()   # 23 Dec 2026: the cloud job stops a script at 3 minutes and then nothing is written, so after 80 seconds each address gets one short try
-function Invoke-WebRequest { param([string]$Uri, [switch]$UseBasicParsing, $Headers, [int]$TimeoutSec = 30) $e = $null; $tries = 4; if ($clock.Elapsed.TotalSeconds -gt 80) { $tries = 1; $TimeoutSec = 8 }; for ($t = 1; $t -le $tries; $t++) { try { return (Microsoft.PowerShell.Utility\Invoke-WebRequest -Uri $Uri -UseBasicParsing -Headers $Headers -TimeoutSec $TimeoutSec) } catch { $e = $_; if ($t -lt $tries -and $clock.Elapsed.TotalSeconds -le 80) { Start-Sleep -Seconds (3 * $t) } else { break } } }; throw $e }   # 14 Dec 2026: retry 4 times, the owner wants ongoing failures minimized
+function Invoke-WebRequest { param([string]$Uri, [switch]$UseBasicParsing, $Headers, [int]$TimeoutSec = 15) $e = $null; $tries = 4; if ($TimeoutSec -gt 15) { $TimeoutSec = 15 }; if ($clock.Elapsed.TotalSeconds -gt 45) { $tries = 1; $TimeoutSec = 8 }; for ($t = 1; $t -le $tries; $t++) { try { return (Microsoft.PowerShell.Utility\Invoke-WebRequest -Uri $Uri -UseBasicParsing -Headers $Headers -TimeoutSec $TimeoutSec) } catch { $e = $_; if ($t -lt $tries -and $clock.Elapsed.TotalSeconds -le 45) { Start-Sleep -Seconds (3 * $t) } else { break } } }; throw $e }   # 14 Dec 2026: retry 4 times, the owner wants ongoing failures minimized
+# 30 Dec 2026: the channels list videos before they air (a class for tomorrow, a podcast premiere for next Monday) with 0 views. They are never picked.
+# Where the cloud cannot read a video's own start time, a class shows the date in its title at the class time, else the class day it was posted for.
+function Get-ClassSlot($s, [string]$title, [string]$publishedUtc) {
+  $m = [regex]::Match($title, '\b(\d{1,2})-(\d{1,2})-(\d{2})\b')
+  if ($m.Success) { try { return (New-Object DateTime (2000 + [int]$m.Groups[3].Value), ([int]$m.Groups[1].Value), ([int]$m.Groups[2].Value)).Add([TimeSpan]$s.at) } catch {} }
+  $posted = [TimeZoneInfo]::ConvertTimeFromUtc([DateTimeOffset]::Parse($publishedUtc).UtcDateTime, $tz)
+  $same = $posted.Date.Add([TimeSpan]$s.at)
+  if (($s.days -contains [string]$same.DayOfWeek) -and $posted -ge $same) { return $same }
+  foreach ($i in 0..7) { $slot = $posted.Date.AddDays($i).Add([TimeSpan]$s.at); if (($s.days -contains [string]$slot.DayOfWeek) -and $slot -ge $posted) { return $slot } }
+}
+function Set-RowTime($row, [datetime]$local) { $row.central = $local.ToString("yyyy-MM-dd HH:mm"); $row.published = [TimeZoneInfo]::ConvertTimeToUtc($local, $tz).ToString("yyyy-MM-ddTHH:mm:ssZ") }
+$nowCentral = [TimeZoneInfo]::ConvertTimeFromUtc([DateTime]::UtcNow, $tz)
 $items = @(); $failed = 0; $timed = @{}
 foreach ($s in ($shows | Sort-Object { -not $_.rss })) {   # 28 Dec 2026: the two podcast feeds are read first, so slow YouTube calls cannot use up their time (the cloud job missed TIP872)
   try {
@@ -46,6 +58,7 @@ foreach ($s in ($shows | Sort-Object { -not $_.rss })) {   # 28 Dec 2026: the tw
     foreach ($e in $entries) {
       $url = $e.link.href
       if ($url -match '/shorts/') { continue }
+      if ([string]$e.group.community.statistics.views -eq '0') { continue }
       if ($s.match -and ($e.title -notmatch $s.match)) { continue }
       # Morning Filter episode: tagged #TheMorningFilter and either posted on a Monday (Central) or described as the new or final episode. The title is never used (21 Dec 2026: the episode had no date in its title and was missed).
       if ($s.filter) { $d = [string]$e.group.description; $day = [TimeZoneInfo]::ConvertTimeFromUtc([DateTimeOffset]::Parse($e.published).UtcDateTime, $tz).DayOfWeek; if ($d -notmatch '#TheMorningFilter' -or ($day -ne 'Monday' -and $d -notmatch '(new|final) episode of (The )?Morning Filter|(new|final) episode of The Morning Filter')) { continue } }
@@ -55,9 +68,10 @@ foreach ($s in ($shows | Sort-Object { -not $_.rss })) {   # 28 Dec 2026: the tw
     # Schwab classes (21 Dec 2026, the owner: Smaller Account Mon and Wed 11 AM, Trader Talk Mon Wed Thu Fri 8:30 AM): show the time the class was on, not the time YouTube listed it, and only a class that has started
     $when = $null
     if ($s.classTime) {
-      $cands = @($entries | Where-Object { $_.link.href -notmatch '/shorts/' -and $_.title -match $s.match } | Sort-Object @{ e = { [DateTimeOffset]::Parse($_.published) } } -Descending | Group-Object { $_.link.href } | ForEach-Object { $_.Group[0] } | Select-Object -First 4)
+      $cands = @($entries | Where-Object { $_.link.href -notmatch '/shorts/' -and [string]$_.group.community.statistics.views -ne '0' -and $_.title -match $s.match } | Sort-Object @{ e = { [DateTimeOffset]::Parse($_.published) } } -Descending | Group-Object { $_.link.href } | ForEach-Object { $_.Group[0] } | Select-Object -First 4)
       $best = $null; $quiet = 0
       foreach ($c in $cands) {
+        if ($clock.Elapsed.TotalSeconds -gt 110) { break }
         try {
           $page = (Microsoft.PowerShell.Utility\Invoke-WebRequest -UseBasicParsing ([string]$c.link.href) -Headers $h -TimeoutSec 12).Content
           $st = [regex]::Match($page, '"startTimestamp":"([^"]+)"').Groups[1].Value
@@ -90,16 +104,21 @@ foreach ($s in $shows) {
   $name = $s.show
   $n = $null
   foreach ($c in $items) { if ($c.show -eq $name) { $n = $c; break } }
-  if ($n -and $s.newest -and $prev.ContainsKey($name) -and [string]$prev[$name].url -ne $n.url -and [string]::CompareOrdinal([string]$prev[$name].published, $n.published) -gt 0) { $n = $null }
-  if ($n -and $s.classTime -and -not $timed[$name] -and $prev.ContainsKey($name) -and [string]$prev[$name].url -eq $n.url) { $n.published = [string]$prev[$name].published; $n.central = [string]$prev[$name].central }
-  # 28 Dec 2026: when the video's own start time cannot be read (YouTube refuses the cloud job), a new class shows its scheduled time (the owner, 21 Dec), never the posting time
-  elseif ($n -and $s.classTime -and -not $timed[$name]) {
-    $posted = [datetime]$n.central
-    foreach ($i in 0..7) {
-      $slot = $posted.Date.AddDays(-$i).Add([TimeSpan]$s.at)
-      if (($s.days -contains [string]$slot.DayOfWeek) -and $slot -le $posted) { $n.central = $slot.ToString("yyyy-MM-dd HH:mm"); $n.published = [TimeZoneInfo]::ConvertTimeToUtc($slot, $tz).ToString("yyyy-MM-ddTHH:mm:ssZ"); break }
+  $o = $null
+  if ($prev.ContainsKey($name)) { $o = $prev[$name] }
+  if ($s.classTime) {
+    # the kept row gets its class date from its own title, so a wrong or future time cannot hold back a newer class
+    if ($o -and ([string]$o.title -match '\b\d{1,2}-\d{1,2}-\d{2}\b')) { $slot = Get-ClassSlot $s ([string]$o.title) ([string]$o.published); if ($slot -le $nowCentral -and ([string]$o.central).Substring(0, 10) -ne $slot.ToString("yyyy-MM-dd")) { Set-RowTime $o $slot } }
+    if ($n -and -not $timed[$name]) {
+      if ($n.title -match '\b\d{1,2}-\d{1,2}-\d{2}\b') { $slot = Get-ClassSlot $s $n.title $n.published; if ($slot -le $nowCentral) { Set-RowTime $n $slot } else { $n = $null } }
+      elseif ($o -and [string]$o.url -eq $n.url) { $n.published = [string]$o.published; $n.central = [string]$o.central }
+      else { $slot = Get-ClassSlot $s $n.title $n.published; if ($slot -and $slot -le $nowCentral) { Set-RowTime $n $slot } else { $n = $null } }
     }
   }
+  $oHeld = $o -and -not ($s.classTime -and ((Get-ClassSlot $s ([string]$o.title) ([string]$o.published)) -gt $nowCentral))
+  if ($n -and $s.newest -and $oHeld -and [string]$o.url -ne $n.url -and [string]::CompareOrdinal([string]$o.published, $n.published) -gt 0) { $n = $null }
+  # a podcast posted ahead of its Monday shows that Monday
+  if ($n -and $s.filter) { $m = [regex]::Match($n.title, '(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}'); if ($m.Success) { $air = [datetime]::Parse($m.Value, [Globalization.CultureInfo]::InvariantCulture).AddHours(8); if ($air -gt [datetime]$n.central -and $air -le $nowCentral) { Set-RowTime $n $air } } }
   if ($n) { $final += $n }
   elseif ($prev.ContainsKey($name)) {
     $o = $prev[$name]
@@ -110,7 +129,7 @@ foreach ($s in $shows) {
 # a class that has dropped off both lists keeps its row, so read its start time from its own video (21 Dec 2026)
 foreach ($row in $final) {
   $s = $shows | Where-Object { $_.show -eq $row.show } | Select-Object -First 1
-  if (-not $s.classTime -or $timed[$row.show]) { continue }
+  if (-not $s.classTime -or $timed[$row.show] -or $clock.Elapsed.TotalSeconds -gt 140) { continue }
   try {
     $st = [regex]::Match((Microsoft.PowerShell.Utility\Invoke-WebRequest -UseBasicParsing $row.url -Headers $h -TimeoutSec 12).Content, '"startTimestamp":"([^"]+)"').Groups[1].Value
     if ($st -and [DateTimeOffset]::Parse($st) -le [DateTimeOffset]::Now) { $u = [DateTimeOffset]::Parse($st).UtcDateTime; $row.published = $u.ToString("yyyy-MM-ddTHH:mm:ssZ"); $row.central = [TimeZoneInfo]::ConvertTimeFromUtc($u, $tz).ToString("yyyy-MM-dd HH:mm") }
