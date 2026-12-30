@@ -11,6 +11,12 @@ name: Sell off watch
 # 23 Dec 2026: no run had started by noon; this line was added to start the day's watch through the push trigger.
 on:
   schedule:
+    # 30 Dec 2026: GitHub started no run before 8:30 (on 29 Dec the first one began at 12:59 PM). Two overnight starts were added so that even a late one is up before the open,
+    # and each run now starts the next one itself, which GitHub does at once.
+    - cron: '45 0 * * 1-5'
+      timezone: 'America/Chicago'
+    - cron: '30 3 * * 1-5'
+      timezone: 'America/Chicago'
     # 28 Dec 2026: GitHub started the morning runs hours late, so two earlier starts were added. A later start waits in line and takes over when the earlier job ends.
     - cron: '30 5 * * 1-5'
       timezone: 'America/Chicago'
@@ -57,8 +63,13 @@ jobs:
           $dow = (CT).DayOfWeek
           if ($dow -in 'Saturday', 'Sunday') { Write-Host 'Weekend.'; exit 0 }
           "{0} CT  watcher started (event {1})" -f (CT).ToString('yyyy-MM-dd HH:mm'), '${{ github.event_name }}' | Add-Content sell-off-watch-log.txt
+          # the data refresh is started from here too (30 Dec 2026), because GitHub ran its own timer only a few times a day
+          $lastData = [datetime]::MinValue
+          function Start-DataRun { try { gh workflow run update-data.yml; Write-Host 'data refresh started' } catch { Write-Host 'could not start the data refresh' } }
+          $beforeClose = (CT).TimeOfDay -le [TimeSpan]::FromMinutes(15 * 60 + 6)
           while ($true) {
             $now = CT
+            if ($now.TimeOfDay -ge [TimeSpan]::FromMinutes(5 * 60) -and $now.TimeOfDay -le [TimeSpan]::FromMinutes(15 * 60 + 6) -and ((Get-Date) - $lastData).TotalMinutes -ge 29) { Start-DataRun; $lastData = Get-Date }
             if ($now.TimeOfDay -gt [TimeSpan]::FromMinutes(15 * 60 + 6)) { break }
             if (((Get-Date) - $startedAt).TotalMinutes -gt 342) { break }
             if ($now.TimeOfDay -ge [TimeSpan]::FromMinutes(8 * 60 + 29)) {
@@ -86,7 +97,16 @@ jobs:
             Start-Sleep -Seconds 300
           }
           "{0} CT  watcher ended" -f (CT).ToString('yyyy-MM-dd HH:mm') | Add-Content sell-off-watch-log.txt
-          if (Test-Path sell-off-watch-log.txt) { Move-Item sell-off-watch-log.txt sell-off-day-log.txt -Force }
+          # one log for the whole day: several runs now take turns, so add to today's log instead of replacing it
+          if (Test-Path sell-off-watch-log.txt) {
+            if ((Test-Path sell-off-day-log.txt) -and (@(Get-Content sell-off-day-log.txt -TotalCount 1)[0] -like ((CT).ToString('yyyy-MM-dd') + '*'))) { Get-Content sell-off-watch-log.txt | Add-Content sell-off-day-log.txt; Remove-Item sell-off-watch-log.txt -Force }
+            else { Move-Item sell-off-watch-log.txt sell-off-day-log.txt -Force }
+          }
+          # after the close, one more data refresh so the finished day is on the charts (a day counts as finished from 3:10 PM)
+          if ($beforeClose -and (CT).TimeOfDay -gt [TimeSpan]::FromMinutes(15 * 60 + 6)) {
+            while ((CT).TimeOfDay -lt [TimeSpan]::FromMinutes(15 * 60 + 12)) { Start-Sleep -Seconds 30 }
+            Start-DataRun
+          }
 
       - name: Commit and push when something changed
         if: always()
@@ -100,3 +120,12 @@ jobs:
           git commit -m ('Sell off ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC')
           git pull --rebase -X theirs
           git push
+
+      - name: Start the next watch when the market day is not over
+        if: success()
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $now = [TimeZoneInfo]::ConvertTime((Get-Date), [TimeZoneInfo]::FindSystemTimeZoneById('Central Standard Time'))
+          if ($now.DayOfWeek -notin 'Saturday', 'Sunday' -and $now.TimeOfDay -lt [TimeSpan]::FromMinutes(15 * 60)) { gh workflow run sell-off-watch.yml; Write-Host 'next watch started' } else { Write-Host 'nothing to hand over' }
