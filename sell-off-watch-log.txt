@@ -1,0 +1,8 @@
+2026-12-31 14:38 CT  watcher started (event workflow_dispatch)
+2026-12-31 14:38 CT  signs 2 (breadth, volume)  SPY -0.88%  QQQ -1.04%  pace 6.03x/3.78x
+2026-12-31 14:43 CT  signs 2 (breadth, volume)  SPY -0.92%  QQQ -1.12%  pace 7.24x/3.74x
+2026-12-31 14:48 CT  signs 3 (breadth, volume, leg)  SPY -0.96%  QQQ -1.16%  pace 7.04x/3.68x
+2026-12-31 14:53 CT  signs 4 (size, breadth, volume, leg)  SPY -1.03%  QQQ -1.30%  pace 6.83x/3.62x
+2026-12-31 14:58 CT  signs 2 (breadth, volume)  SPY -0.90%  QQQ -1.04%  pace 6.27x/3.48x
+2026-12-31 15:00 CT  signs 2 (breadth, volume)  SPY -0.85%  QQQ -1.05%  pace 6.46x/3.53x
+2026-12-31 15:00 CT  sell off ended 15:00 (recorded at the bell)
