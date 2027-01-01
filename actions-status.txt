@@ -6,4 +6,14 @@ UPDATE-ECON-SENTIMENT.ps1: ok
 UPDATE-ECON-CRUDE.ps1: ok
 UPDATE-ECON-LISTENING.ps1: CHECK
     UPDATE-ECON-LISTENING.ps1: FAILED to read 1 of 6 shows (kept the reading): The Real Eisman Playbook (Steve Eisman)
-UPDATE-ECON-GOLD.ps1: ok
+UPDATE-ECON-GOLD.ps1: CHECK
+    gold spot FAILED, the old file stays: gap in the monthly series between 2026-11 and 2027-01
+UPDATE-ECON-BLS.ps1: ok
+UPDATE-ECON-WTI.ps1: CHECK
+    UPDATE-ECON-WTI.ps1: FAILED: The remote server returned an error: (403) Forbidden.
+UPDATE-ECON-ISM.ps1: ok
+UPDATE-ECON-GDP.ps1: ok
+UPDATE-ECON-FOMC.ps1: ok
+UPDATE-ECON-APARTMENT.ps1: ok
+UPDATE-ECON-FREE.ps1: ok
+UPDATE-ECON-MONTHLY.ps1: ok
