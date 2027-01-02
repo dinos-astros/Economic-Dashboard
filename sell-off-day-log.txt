@@ -6,3 +6,5 @@
 2027-01-01 15:25 CT  watcher ended
 2027-01-01 15:38 CT  watcher started (event schedule)
 2027-01-01 15:38 CT  watcher ended
+2027-01-01 19:05 CT  watcher started (event schedule)
+2027-01-01 19:05 CT  watcher ended
